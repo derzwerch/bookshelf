@@ -50,18 +50,6 @@ Danach funktioniert das Regal auch ohne Internet. Nur die Buchsuche braucht eine
 
 Buchcover sind in der Regel urheberrechtlich geschützt. Die Jahreschronik zeichnet deshalb Buchrücken. Cover lassen sich einschalten, gedacht ist das nur für privates Teilen.
 
-## Selbst betreiben
-
-Die App besteht nur aus statischen Dateien. Es gibt nichts zu installieren und nichts zu bauen.
-
-1. Lade alle Dateien in ein öffentliches GitHub-Repository hoch, ohne Unterordner.
-2. Wähle unter **Settings > Pages** als Quelle „Deploy from a branch“, dann den Branch `main` und den Ordner `/ (root)`.
-3. Trag den Link, der dort erscheint, unter „About“ als Website ein.
-
-Nutze dafür am besten ein GitHub-Konto ohne andere Pages-Projekte: Alle Projekte unter derselben `github.io`-Adresse können auf denselben Browser-Speicher zugreifen.
-
-Sicherungsdateien (`Buecherregal-*.json`) enthalten deine Leseliste und gehören nicht in das Repository.
-
 <details>
 <summary>Welche Datei macht was?</summary>
 
