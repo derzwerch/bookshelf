@@ -2,7 +2,7 @@
 
 # Mein Bücherregal
 
-Ein Lese-Tracker im Fantasy-Look. Er zeigt, was du gelesen hast, wo du gerade stehst und welches Buch als Nächstes wartet.
+Ein Lese-Tracker mit drei Designs: Fantasy mit Burg und Drache, dazu schlicht in Beere oder Blau. Er zeigt, was du gelesen hast, wo du gerade stehst und welches Buch als Nächstes wartet.
 
 Die App läuft im Browser und lässt sich auf den Home-Bildschirm legen. Sie braucht kein Konto, und deine Bücherliste bleibt auf deinem Gerät.
 
@@ -11,6 +11,12 @@ Die App läuft im Browser und lässt sich auf den Home-Bildschirm legen. Sie bra
 | <img src="bild-regal.png" width="200" alt="Regal mit Lederbänden, darunter die Bücher, die gerade gelesen werden"> | <img src="bild-uebersicht.png" width="200" alt="Übersicht mit Rang, Reihen und Genres"> | <img src="bild-orakel.png" width="200" alt="Kristallkugel, die ein Buch von der Wunschliste auswählt"> | <img src="bild-chronik.png" width="200" alt="Jahreschronik mit Regal, Zahlen und Lieblingsbuch"> |
 
 *Alle Bücher und Personen auf den Bildern sind erfunden.*
+
+## Drei Designs
+
+![Dasselbe Regal in den Designs Fantasy, Beere und Blau](bild-designs.png)
+
+Umschalten kannst du jederzeit in der Übersicht unter „Aussehen“. Alle drei haben eine helle und eine dunkle Variante und richten sich nach der Einstellung deines Geräts. In den schlichten Designs heißen Orakel, Ränge und Jahreschronik Zufallsbuch, Stufen und Jahresrückblick.
 
 ## Was sie kann
 
@@ -27,7 +33,7 @@ Die App läuft im Browser und lässt sich auf den Home-Bildschirm legen. Sie bra
 
 **Abenteuer**
 - Zehn Ränge von der Novizin bis zur Legende der Bibliothek
-- Zwölf Abzeichen, vom Ersten Kapitel bis zum Drachenbrocken
+- 30 Abzeichen, vom ersten Kapitel bis zu 50.000 Seiten, dazu eins pro gelesenem Genre in Bronze, Silber und Gold
 - Ein Orakel, das entscheidet, wenn du es nicht kannst
 - Jahresquest und eine Jahreschronik als Bild zum Teilen
 
@@ -50,6 +56,18 @@ Danach funktioniert das Regal auch ohne Internet. Nur die Buchsuche braucht eine
 
 Buchcover sind in der Regel urheberrechtlich geschützt. Die Jahreschronik zeichnet deshalb Buchrücken. Cover lassen sich einschalten, gedacht ist das nur für privates Teilen.
 
+## Selbst betreiben
+
+Die App besteht nur aus statischen Dateien. Es gibt nichts zu installieren und nichts zu bauen.
+
+1. Lade alle Dateien in ein öffentliches GitHub-Repository hoch, ohne Unterordner.
+2. Wähle unter **Settings > Pages** als Quelle „Deploy from a branch“, dann den Branch `main` und den Ordner `/ (root)`.
+3. Trag den Link, der dort erscheint, unter „About“ als Website ein.
+
+Nutze dafür am besten ein GitHub-Konto ohne andere Pages-Projekte: Alle Projekte unter derselben `github.io`-Adresse können auf denselben Browser-Speicher zugreifen.
+
+Sicherungsdateien (`Buecherregal-*.json`) enthalten deine Leseliste und gehören nicht in das Repository.
+
 <details>
 <summary>Welche Datei macht was?</summary>
 
@@ -57,6 +75,7 @@ Buchcover sind in der Regel urheberrechtlich geschützt. Die Jahreschronik zeich
 |---|---|
 | `index.html` | Aufbau und Gestaltung |
 | `app.js` | Ablauf der App |
+| `look.js` | Designs: Farben und Wörter |
 | `store.js` | Speicher auf dem Gerät |
 | `lookup.js` | Suche in den Buchdatenbanken |
 | `sw.js` | Betrieb ohne Internet |
@@ -68,4 +87,4 @@ Buchcover sind in der Regel urheberrechtlich geschützt. Die Jahreschronik zeich
 
 Die Buchdaten stammen von der [Deutschen Nationalbibliothek](https://www.dnb.de) und von [Open Library](https://openlibrary.org).
 
-Strichcodes liest [ZXing](https://github.com/zxing-js/library). Die Schriften sind Almendra und Alegreya. Die Lizenzen stehen in [LICENSES.txt](LICENSES.txt).
+Strichcodes liest [ZXing](https://github.com/zxing-js/library). Die Schriften sind Almendra, Alegreya, Young Serif und Figtree. Die Lizenzen stehen in [LICENSES.txt](LICENSES.txt).

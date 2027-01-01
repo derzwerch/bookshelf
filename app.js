@@ -2,8 +2,8 @@
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const NAMES={read:'Gelesen',reading:'Lese ich',want:'Wunschliste'};
-const GENRES=['Belletristik','Biografie','Comic und Manga','Erotik','Fantasy','Historischer Roman','Horror','Humor','Jugendbuch','Kinderbuch','Klassiker','Krimi','Kurzgeschichten','Liebesroman','Lyrik','Ratgeber','Reise','Romantasy','Sachbuch','Science-Fiction','Thriller','Sonstiges'];
-const COL=[['#3a1a26','#e3c27c'],['#1b3a30','#e3c27c'],['#1c2e4d','#e3c27c'],['#402a19','#e3c27c'],['#35223f','#e3c27c'],['#4a3712','#e8cb8a'],['#283840','#e3c27c']];
+const GENRES=['Belletristik','Biografie','Comic und Manga','Dystopie','Erotik','Fantasy','Historischer Roman','Horror','Humor','Jugendbuch','Kinderbuch','Klassiker','Krimi','Kurzgeschichten','Liebesroman','Lyrik','New Adult','Ratgeber','Reise','Romantasy','Sachbuch','Science-Fiction','Thriller','True Crime','Sonstiges'];
+const LK=()=>LOOKS[look];
 let photo=null,run=0,hits=[],goals=null,goal=0,cover='',blob=null,prevUrl='',pid=null,books=[],col=null,loaded=false,tab='read',edit=null,rating=0,timer;
 const keep=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{}};
 const hash=s=>[...String(s)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
@@ -20,7 +20,7 @@ const src=c=>okId(c)?store.mem.covers.get(c)||'':okUrl(c);
 const img=b=>src(b.cover)?`<img src="${esc(src(b.cover))}" alt="" referrerpolicy="no-referrer">`:'';
 // Lädt ein Cover nicht (offline, gelöscht), steht dort der Anfangsbuchstabe oder der Titel.
 addEventListener('error',e=>{const i=e.target;if(i?.tagName!='IMG')return;const p=i.parentElement,b=i.closest('[data-id]');i.remove();if(p&&b)p.textContent=p.matches('.cov')?find(b.dataset.id)?.title||'':[...(find(b.dataset.id)?.title||'')][0]||''},true);
-const skin=b=>{const own=hash(b.id),h=b.series?hash(norm(b.series)):own;return {c:COL[h%7],w:34+own%5*4,h:176+(h>>>4)%6*9}};
+const skin=b=>{const own=hash(b.id),h=b.series?hash(norm(b.series)):own;return {c:LK().col[h%7],w:34+own%5*4,h:176+(h>>>4)%6*9}};
 const norm=s=>String(s??'').trim().toLocaleLowerCase('de');
 const byNew=(a,b)=>String(b.done||'').localeCompare(String(a.done||''))||(b.added||0)-(a.added||0);
 const SORT={new:byNew,title:(a,b)=>String(a.title).localeCompare(String(b.title),'de'),author:(a,b)=>String(a.author||'\uffff').localeCompare(String(b.author||'\uffff'),'de'),stars:(a,b)=>num(b)-num(a)||byNew(a,b)};
@@ -33,13 +33,13 @@ function draw(){
   if(loaded){
     $('sum').textContent=goal?`${read.length} gelesen, ${n} von ${goal} für ${y}`:`${read.length} gelesen, davon ${n} im Jahr ${y}`;
     const now=books.filter(b=>st(b)=='reading').length;if(now)$('sum').textContent+=`. Gerade in Arbeit: ${now}`;
-    $('gh').textContent='Jahresquest '+y;$('gb').hidden=!goal;$('gb').firstChild.style.width=(goal?Math.min(100,n/goal*100):0)+'%';
+    $('gh').textContent=LK().quest+' '+y;$('gb').hidden=!goal;$('gb').firstChild.style.width=(goal?Math.min(100,n/goal*100):0)+'%';
     $('gt').textContent=!goal?'Wie viele Bücher sollen es werden?':n>=goal?`Geschafft! ${n} von ${goal} Büchern gelesen.`:`${n} von ${goal} Büchern gelesen, noch ${goal-n}.`;
     $('shelf').innerHTML=grouped(read).slice(0,60).map(b=>{const k=skin(b),v=roman(b.vol);if(img(b))return `<button class="cov" data-id="${esc(b.id)}" aria-label="${esc(b.title)}">${img(b)}</button>`;return `<button data-id="${esc(b.id)}" aria-label="${esc(b.title)}" style="background-color:${k.c[0]};color:${k.c[1]};width:${k.w}px;height:${k.h}px"><span>${esc(b.title)}</span>${b.series&&v?`<u>${v}</u>`:''}</button>`}).join('')||'<p>Noch ist das Regal leer. Jedes gelesene Buch bekommt hier seinen Platz.</p>';
   }
   $('tabs').innerHTML=Object.entries({...NAMES,stats:'Übersicht'}).map(([k,v])=>`<button data-tab="${k}" aria-pressed="${k==tab&&!$('q').value.trim()}">${v}</button>`).join('');
   const q=norm($('q').value),l=books.filter(b=>q?norm([b.title,b.author,b.genre,b.series,b.lent].filter(Boolean).join(' ')).includes(q):st(b)==tab).sort(q&&books.some(b=>norm(b.series)==q)?byVol:SORT[$('sort').value]||byNew);
-  const over=tab=='stats'&&!q;$('stats').hidden=!over;$('gf').hidden=!over||!goals;$('tools').hidden=$('list').hidden=over;$('ask').hidden=over||!!q||tab!='want'||!omens().length;if(over){stats(read);$('empty').hidden=true;return}
+  const over=tab=='stats'&&!q;$('looks').hidden=!over;$('stats').hidden=!over;$('gf').hidden=!over||!goals;$('tools').hidden=$('list').hidden=over;$('ask').hidden=over||!!q||tab!='want'||!omens().length;if(over){stats(read);$('empty').hidden=true;return}
   $('count').textContent=loaded?`${l.length} ${l.length==1?'Buch':'Bücher'}${q?' gefunden':''}`:'';
   $('list').innerHTML=l.map(b=>{const s=st(b),r=num(b),p=s=='reading'?pc(+b.page||0,+b.pages||0):null,c=skin(b).c,bits=[b.author,b.series?b.series+(b.vol?', Band '+de(b.vol):''):'',b.genre,q?NAMES[s]:'',s=='read'?nice(b.done):''].filter(Boolean).map(esc).join(' · ');
     return `<li><button class="open" data-id="${esc(b.id)}"><i style="background-color:${c[0]};color:${c[1]}">${img(b)||esc([...String(b.title)][0]||'')}</i><span><b>${esc(b.title)}</b><small>${bits}</small>${s=='read'&&r?`<em aria-label="${r} von 5 Sternen">${'★'.repeat(r)+'☆'.repeat(5-r)}</em>`:''}${p==null?'':`<span class="prog"><u style="width:${p}%"></u></span><small>${p} %, Seite ${+b.page||0} von ${+b.pages}</small>`}${s=='reading'&&paceText(b)?`<small>${paceText(b)}</small>`:''}${b.lent?`<small class="lent">Verliehen an ${esc(b.lent)}${nice(b.lentOn)?' seit '+nice(b.lentOn):''}</small>`:''}</span></button>${s=='read'?(b.lent?`<button class="ghost" data-back="${esc(b.id)}">Zurück</button>`:''):`<button class="ghost" data-next="${esc(b.id)}">${s=='want'?'Anfangen':'Seite'}</button>`}</li>`}).join('');
@@ -91,49 +91,85 @@ function paceText(b){
 }
 function daily(){const m=new Map();for(const b of books){const l=logOf(b);for(let i=1;i<l.length;i++)m.set(l[i][0],(m.get(l[i][0])||0)+Math.max(0,l[i][1]-l[i-1][1]))}return m}
 // --- Ränge und Abzeichen
-const RANKS=[[0,'Novizin'],[3,'Schülerin der Runen'],[8,'Hüterin der Schriften'],[15,'Runenleserin'],[25,'Zauberin'],[40,'Magierin'],[60,'Großmagierin'],[100,'Erzmagierin'],[150,'Drachenfreundin'],[250,'Legende der Bibliothek']];
+const STEPS=[0,3,8,15,25,40,60,100,150,250],rankName=i=>LK().ranks[i];
 const GEM=['#7d8a90','#4f8f6b','#3f79a8','#7a5bb0','#b0529a','#c2673a','#c23b3b','#d9a94e','#3fb6a0','#f2e4c4'];
-const rankOf=n=>RANKS.findLastIndex?RANKS.findLastIndex(x=>n>=x[0]):RANKS.filter(x=>n>=x[0]).length-1;
-const crest=i=>`<svg viewBox="0 0 100 110" aria-hidden="true"><path fill="#d9a94e" d="M50 0l46 16v38c0 28-20 46-46 56C24 100 4 82 4 54V16z"/><path fill="#1b2433" d="M50 7l39 13.500v34c0 24-17 39-39 48-22-9-39-24-39-48v-34z"/><path fill="${GEM[i]}" d="M50 20l24 32-24 36-24-36z"/><path fill="#fff" opacity=".35" d="M50 20l24 32H50z"/><path fill="#000" opacity=".25" d="M50 88l24-36H50z"/></svg>`;
-const ICON={book:'M4 5q5-2 8 1 3-3 8-1v14q-5-2-8 1-3-3-8-1z',flame:'M12 2q1 5 5 9 3 6-1 9-4 3-8 0-4-4 0-9l2 2q2-5 2-11z',globe:'M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z',scroll:'M5 3h12v14h3q0 4-4 4H7q-3 0-3-4h3V7H3q0-4 2-4z',moon:'M14 2a10 10 0 1 0 8 14A9 9 0 0 1 14 2z',flag:'M5 2h2v2h13l-4 5 4 5H7v8H5z',stack:'M3 16h18v4H3zM5 10h15v4H5zM3 4h16v4H3z',star:'M12 2l3 7 7 .600-5.300 4.800L18.500 22 12 18l-6.500 4 1.800-7.600L2 9.600 9 9z',heart:'M12 21L3 12q-3-5 2-8 4-2 7 2 3-4 7-2 5 3 2 8z',scale:'M11 2h2v3l7 2 3 7a4 4 0 0 1-8 0l2.500-6L13 7v12h4v2H7v-2h4V7L6.500 8 9 14a4 4 0 0 1-8 0l3-7 7-2z',bolt:'M14 1L4 13h6l-2 10 11-13h-7z',glass:'M5 2h14v3q0 4-5 7 5 3 5 7v3H5v-3q0-4 5-7-5-3-5-7z'};
+const rankOf=n=>STEPS.filter(x=>n>=x).length-1;
+const crest=i=>LK().plain?`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="var(--md)"/><circle cx="50" cy="50" r="40" fill="none" stroke="var(--onhot)" stroke-opacity=".35" stroke-width="3"/><text x="50" y="66" text-anchor="middle" font-size="44" font-family="Young Serif,Georgia,serif" fill="var(--onhot)">${i+1}</text></svg>`:`<svg viewBox="0 0 100 110" aria-hidden="true"><path fill="#d9a94e" d="M50 0l46 16v38c0 28-20 46-46 56C24 100 4 82 4 54V16z"/><path fill="#1b2433" d="M50 7l39 13.500v34c0 24-17 39-39 48-22-9-39-24-39-48v-34z"/><path fill="${GEM[i]}" d="M50 20l24 32-24 36-24-36z"/><path fill="#fff" opacity=".35" d="M50 20l24 32H50z"/><path fill="#000" opacity=".25" d="M50 88l24-36H50z"/></svg>`;
+const ICON={book:'M4 5q5-2 8 1 3-3 8-1v14q-5-2-8 1-3-3-8-1z',flame:'M12 2q1 5 5 9 3 6-1 9-4 3-8 0-4-4 0-9l2 2q2-5 2-11z',globe:'M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z',scroll:'M5 3h12v14h3q0 4-4 4H7q-3 0-3-4h3V7H3q0-4 2-4z',moon:'M14 2a10 10 0 1 0 8 14A9 9 0 0 1 14 2z',flag:'M5 2h2v2h13l-4 5 4 5H7v8H5z',stack:'M3 16h18v4H3zM5 10h15v4H5zM3 4h16v4H3z',star:'M12 2l3 7 7 .600-5.300 4.800L18.500 22 12 18l-6.500 4 1.800-7.600L2 9.600 9 9z',heart:'M12 21L3 12q-3-5 2-8 4-2 7 2 3-4 7-2 5 3 2 8z',bolt:'M14 1L4 13h6l-2 10 11-13h-7z',glass:'M5 2h14v3q0 4-5 7 5 3 5 7v3H5v-3q0-4 5-7-5-3-5-7z',
+  sword:'M20 2l2 2-1 5-10 10 2 2-2 1-3-3-4 4-2-2 4-4-3-3 1-2 2 2L16 4z',rocket:'M12 1q6 5 5 13l3 4v4l-5-3H9l-5 3v-4l3-4Q6 6 12 1zM12 7a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z',lens:'M10 2a8 8 0 1 0 4.700 14.500L20 22l2-2-5.500-5.300A8 8 0 0 0 10 2zM10 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z',ghost:'M12 2q8 0 8 9v11l-3-2-2.500 2L12 20l-2.500 2L7 20l-3 2V11q0-9 8-9zM9 8a1.800 2.200 0 1 0 0 4.400A1.800 2.200 0 0 0 9 8zM15 8a1.800 2.200 0 1 0 0 4.400A1.800 2.200 0 0 0 15 8z',crown:'M2 6l5 5 5-8 5 8 5-5-2 12H4zM4 20h16v2H4z',feather:'M21 2Q9 3 6 13l-3 9h2l2-5q9 0 11-7h-4l5-2q2-3 2-6z',bulb:'M12 1a8 8 0 0 0-4 15v2h8v-2a8 8 0 0 0-4-15zM8 19h8v2l-2 2h-4l-2-2z',smile:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8 7h2v4H8zM14 7h2v4h-2zM6 13h12q-1 6-6 6t-6-6z',person:'M12 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM2 22q0-9 10-9t10 9z',chat:'M4 3h16q2 0 2 2v9q0 2-2 2h-8l-6 6v-6H4q-2 0-2-2V5q0-2 2-2z',ruin:'M2 21h20v2H2zM4 9l3-2v3l3-4v14H4zM13 12l3-2v10h-3zM18 15l3-1v6h-3z',leaf:'M21 3Q5 2 4 13q0 3 2 5l-3 4 2 1 3-4q12 2 13-16zM8 17q2-6 9-10-5 6-8 11z',foot:'M8 2q4 0 4 6 0 4-2 6H6Q4 11 4 7q0-5 4-5zM6 15h5q0 5-2.500 5T6 15zM17 6q3 1 3 5t-2 6h-4q-2-3-1-7t4-4zM13.500 18H18q0 4-2 4t-2.500-4z',mask:'M2 6q5-3 10 0 5-3 10 0 0 11-5 12-3 0-5-4-2 4-5 4-5-1-5-12zM6 9q3-1 4 2-3 2-4-2zM18 9q-3-1-4 2 3 2 4-2z',compass:'M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zM17 7l-3 7-7 3 3-7z',cal:'M4 4h3V2h3v2h4V2h3v2h3v18H4zM6 9v11h12V9zM8 11h3v3H8zM13 11h3v3h-3zM8 15.500h3v3H8z'};
+// Ein Abzeichen: [Kennung, Name (Fantasy), Name (schlicht), Beschreibung, Symbol, Ziel, Wert aus c]
+const SETS=[
+  ['Gelesene Bücher',[
+    ['b1','Erstes Kapitel','Erstes Buch','Ein Buch gelesen','book',1,c=>c.read.length],
+    ['b5','Kleine Schatzkiste','Fünf Bücher','Fünf Bücher gelesen','book',5,c=>c.read.length],
+    ['b10','Volles Brett','Zehn Bücher','Zehn Bücher gelesen','stack',10,c=>c.read.length],
+    ['b25','Turmzimmer','25 Bücher','25 Bücher gelesen','stack',25,c=>c.read.length],
+    ['b50','Halle der Bücher','50 Bücher','50 Bücher gelesen','crown',50,c=>c.read.length],
+    ['b100','Große Bibliothek','100 Bücher','100 Bücher gelesen','crown',100,c=>c.read.length]]],
+  ['Buchlänge',[
+    ['l150','Koboldhappen','Kurz und gut','Ein Buch bis 150 Seiten','feather',1,c=>c.len.filter(n=>n<=150).length],
+    ['l300','Gute Wegzehrung','Gute Länge','Ein Buch ab 300 Seiten','leaf',1,c=>c.len.filter(n=>n>=300).length],
+    ['l500','Trollbrocken','Dickes Buch','Ein Buch ab 500 Seiten','stack',1,c=>c.len.filter(n=>n>=500).length],
+    ['l800','Drachenbrocken','Dicker Wälzer','Ein Buch ab 800 Seiten','flame',1,c=>c.len.filter(n=>n>=800).length],
+    ['l1000','Titanenwerk','Tausendseiter','Ein Buch ab 1.000 Seiten','crown',1,c=>c.len.filter(n=>n>=1000).length]]],
+  ['Seiten insgesamt',[
+    ['s1','Erste Meile','1.000 Seiten','1.000 Seiten gelesen','foot',1000,c=>c.pages],
+    ['s5','Weite Reise','5.000 Seiten','5.000 Seiten gelesen','compass',5000,c=>c.pages],
+    ['s10','Bücherturm','10.000 Seiten','10.000 Seiten gelesen','stack',10000,c=>c.pages],
+    ['s25','Seitenozean','25.000 Seiten','25.000 Seiten gelesen','globe',25000,c=>c.pages],
+    ['s50','Ende der Welt','50.000 Seiten','50.000 Seiten gelesen','star',50000,c=>c.pages]]],
+  ['Lesezeit',[
+    ['t100','Rückenwind','Guter Lesetag','100 Seiten an einem Tag','leaf',100,c=>c.day],
+    ['t200','Sturmreiterin','Langer Lesetag','200 Seiten an einem Tag','bolt',200,c=>c.day],
+    ['w7','Sieben Nächte','Lesewoche','Sieben Tage in Folge gelesen','moon',7,c=>c.streak],
+    ['w30','Mondlauf','30 Tage in Folge','30 Tage in Folge gelesen','moon',30,c=>c.streak],
+    ['m4','Nachtleserin','Lesemonat','Vier Bücher in einem Monat','cal',4,c=>most(c.dated,b=>b.done.slice(0,7))],
+    ['j12','Rad des Jahres','Das ganze Jahr','In jedem Monat eines Jahres ein Buch','glass',12,c=>Math.max(0,...c.years.map(y=>new Set(c.in(y).map(b=>b.done.slice(5,7))).size))],
+    ['quest','Quest erfüllt','Ziel erreicht','Ein Jahresziel geschafft','flag',1,c=>c.years.filter(y=>{const g=store.mem.goals.get(y)?.count|0;return g>0&&c.in(y).length>=g}).length]]],
+  ['Entdecken',[
+    ['schatz','Schatzfund','Volltreffer','Ein Buch mit fünf Sternen','star',1,c=>c.read.filter(b=>num(b)==5).length],
+    ['rat','Stimme des Rates','Gut bewertet','Zehn Bücher bewertet','chat',10,c=>c.read.filter(num).length],
+    ['treu','Treue Gefährtin','Lieblingsstimme','Fünf Bücher von derselben Person','heart',5,c=>most(c.read,b=>String(b.author||'').trim())],
+    ['viele','Chor der Stimmen','Viele Stimmen','Bücher von zehn verschiedenen Personen','person',10,c=>tally(c.read,b=>norm(b.author)).length],
+    ['wandel','Weltenwandlerin','Vielseitig','Fünf Genres in einem Jahr','compass',5,c=>Math.max(0,...c.years.map(y=>new Set(c.in(y).map(b=>b.genre).filter(Boolean)).size))],
+    ['sage','Sagenkennerin','Reihe komplett','Eine Reihe komplett gelesen','scroll',1,c=>c.sagas],
+    ['sage3','Meisterin der Sagen','Drei Reihen komplett','Drei Reihen komplett gelesen','scroll',3,c=>c.sagas]]]];
+// Genre-Abzeichen erscheinen erst mit dem ersten Buch des Genres: Niemandem fehlt etwas, was er nicht lesen mag.
+const LEVELS=[[1,'Bronze','#c0814a'],[5,'Silber','#b4bec8'],[15,'Gold','#e6b33c']];
+const GUILD={'Belletristik':['Geschichtenweberin','book'],'Biografie':['Lebenschronistin','person'],'Comic und Manga':['Bildermagierin','chat'],'Dystopie':['Wanderin der Ruinen','ruin'],'Erotik':['Samt und Rosen','flame'],'Fantasy':['Drachenflüsterin','sword'],'Historischer Roman':['Zeitreisende','glass'],'Horror':['Gruftwächterin','ghost'],'Humor':['Hofnärrin','smile'],'Jugendbuch':['Junge Heldin','star'],'Kinderbuch':['Feenfreundin','leaf'],'Klassiker':['Hüterin alter Werke','scroll'],'Krimi':['Spurenleserin','lens'],'Kurzgeschichten':['Funkensammlerin','bolt'],'Liebesroman':['Herzensdiebin','heart'],'Lyrik':['Bardin','feather'],'New Adult':['Aufbruch ins Weite','flag'],'Ratgeber':['Weise vom Berg','bulb'],'Reise':['Weltenbummlerin','compass'],'Romantasy':['Mondscheinbund','moon'],'Sachbuch':['Gelehrte','bulb'],'Science-Fiction':['Sternenfahrerin','rocket'],'Thriller':['Schattenläuferin','mask'],'True Crime':['Ermittlerin der Nacht','foot'],'Sonstiges':['Kuriositätensammlerin','globe']};
 const most=(l,f)=>Math.max(0,...tally(l,f).map(x=>x[1]));
-const BADGES=[
-  ['erstes','Erstes Kapitel','Ein Buch gelesen','book',c=>c.read.length>=1],
-  ['schatz','Schatzfund','Ein Buch mit fünf Sternen','star',c=>c.read.some(b=>num(b)==5)],
-  ['brocken','Drachenbrocken','Ein Buch ab 800 Seiten','flame',c=>c.read.some(b=>+b.pages>=800)],
-  ['wandel','Weltenwandlerin','Fünf Genres in einem Jahr','globe',c=>c.years.some(y=>new Set(c.in(y).map(b=>b.genre).filter(Boolean)).size>=5)],
-  ['sage','Sagenkennerin','Eine Reihe komplett gelesen','scroll',()=>sagas().some(x=>x.full)],
-  ['nacht','Nachtleserin','Vier Bücher in einem Monat','moon',c=>most(c.dated,b=>b.done.slice(0,7))>=4],
-  ['quest','Quest erfüllt','Ein Jahresziel geschafft','flag',c=>c.years.some(y=>{const g=store.mem.goals.get(y)?.count|0;return g>0&&c.in(y).length>=g})],
-  ['turm','Bücherturm','10.000 Seiten gelesen','stack',c=>c.read.reduce((a,b)=>a+(+b.pages||0),0)>=10000],
-  ['treu','Treue Gefährtin','Fünf Bücher von einer Person','heart',c=>most(c.read,b=>String(b.author||'').trim())>=5],
-  ['sturm','Sturmreiterin','200 Seiten an einem Tag','bolt',()=>[...daily().values()].some(n=>n>=200)],
-  ['zeit','Zeitreisende','Drei Klassiker oder historische Romane','glass',c=>c.read.filter(b=>['Klassiker','Historischer Roman'].includes(b.genre)).length>=3],
-  ['streng','Strenge Richterin','Ein Buch mit nur einem Stern','scale',c=>c.read.some(b=>num(b)==1)]];
+// Nur was von einem Tag auf den nächsten dazukam, zählt als Tagesleistung: Nachgetragene Wochen sind kein Lesetag.
+function sprint(){const m=new Map();for(const b of books){const l=logOf(b);for(let i=1;i<l.length;i++)if(dayNo(l[i][0])-dayNo(l[i-1][0])<=1)m.set(l[i][0],(m.get(l[i][0])||0)+Math.max(0,l[i][1]-l[i-1][1]))}return Math.max(0,...m.values())}
+function streak(){const d=[...daily()].filter(x=>x[1]>0).map(x=>dayNo(x[0])).sort((a,b)=>a-b);let n=0,top=0;d.forEach((x,i)=>{n=i&&x-d[i-1]==1?n+1:1;top=Math.max(top,n)});return top}
 function deeds(){
-  const read=books.filter(b=>st(b)=='read'),dated=read.filter(b=>nice(b.done)),c={read,dated,in:y=>dated.filter(b=>b.done.startsWith(y)),years:[...new Set(dated.map(b=>b.done.slice(0,4)))]};
-  return {n:read.length,rank:rankOf(read.length),got:new Set(BADGES.filter(x=>x[4](c)).map(x=>x[0]))};
+  const read=books.filter(b=>st(b)=='read'),dated=read.filter(b=>nice(b.done)),c={read,dated,in:y=>dated.filter(b=>b.done.startsWith(y)),years:[...new Set(dated.map(b=>b.done.slice(0,4)))],
+    len:read.map(b=>+b.pages||0).filter(n=>n>0&&n!=100),pages:read.reduce((a,b)=>a+(+b.pages||0),0),day:sprint(),streak:streak(),sagas:sagas().filter(x=>x.full).length}; // 100 Seiten heißt E-Book in Prozent
+  const sets=SETS.map(([t,l])=>[t,l.map(([id,f,p,text,icon,goal,val])=>{const v=val(c);return {id,name:LK().plain?p:f,text,icon,goal,v,ok:v>=goal}})]);
+  const guild=tally(read.filter(b=>GUILD[b.genre]),b=>b.genre).map(([g,v])=>{const k=LEVELS.filter(x=>v>=x[0]).length-1,nx=LEVELS[k+1];return {id:'g:'+g+':'+k,name:LK().plain?g:GUILD[g][0],text:(LK().plain?'':g+', ')+LEVELS[k][1],icon:GUILD[g][1],ring:LEVELS[k][2],ok:true,more:nx?`${v} von ${nx[0]} bis ${nx[1]}`:cut(v,'Buch','Bücher')}});
+  const all=[...sets.flatMap(x=>x[1]),...guild];
+  return {n:read.length,rank:rankOf(read.length),sets,guild,all,got:new Set(all.filter(x=>x.ok).map(x=>x.id))};
 }
-const medal=x=>`<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#d9a94e" d="M32 1l31 31-31 31L1 32z"/><path fill="#1d3a3c" d="M32 7l25 25-25 25L7 32z"/><path fill="#ffe3a3" transform="translate(20 20)" d="${ICON[x[3]]}"/></svg>`;
-const badge=(x,ok)=>`<div class="badge${ok?'':' no'}">${medal(x)}<b>${x[1]}</b><small>${x[2]}${ok?'':' (offen)'}</small></div>`;
+const medal=x=>LK().plain?`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="${x.ring||'var(--md)'}"/><circle cx="32" cy="32" r="${x.ring?25:31}" fill="var(--md)"/><path fill="var(--onhot)" fill-rule="evenodd" transform="translate(20 20)" d="${ICON[x.icon]}"/></svg>`:`<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="${x.ring||'#d9a94e'}" d="M32 1l31 31-31 31L1 32z"/><path fill="#1d3a3c" d="M32 ${x.ring?9:7}l${x.ring?23:25} ${x.ring?23:25}-${x.ring?23:25} ${x.ring?23:25}L${x.ring?9:7} 32z"/><path fill="#ffe3a3" fill-rule="evenodd" transform="translate(21 21) scale(.92)" d="${ICON[x.icon]}"/></svg>`;
+const badge=(x,solo)=>`<li class="badge${x.ok?'':' no'}">${medal(x)}<b>${esc(x.name)}</b>${x.text.startsWith(x.name)?'':`<small>${esc(x.text)}</small>`}${solo?'':x.more?`<small class="to">${x.more}</small>`:x.ok?'':`<small class="to">${x.goal>1?`${de(x.v)} von ${de(x.goal)}`:'Noch offen'}</small>`}</li>`;
+const shelfOf=(t,l,note)=>`<h3>${t}<span>${note||`${l.filter(x=>x.ok).length} von ${l.length}`}</span></h3><ul class="badges" tabindex="0" aria-label="${t}">${[...l].sort((a,b)=>b.ok-a.ok).map(x=>badge(x)).join('')}</ul>`;
+function trophies(d){const [a,b,...r]=d.sets;return shelfOf(...a)+shelfOf(...b)+(d.guild.length?shelfOf('Genres',d.guild,cut(d.guild.length,'Genre','Genres'))+'<p class="hint">Weitere Genres erscheinen hier, sobald du ein Buch daraus gelesen hast.</p>':'')+r.map(x=>shelfOf(...x)).join('')}
 function cheer(was){
-  const d=deeds(),up=d.rank>was.rank,neu=BADGES.filter(x=>d.got.has(x[0])&&!was.got.has(x[0]));if(!up&&!neu.length)return;
-  $('fh').textContent=up?'Aufstieg!':neu.length==1?'Neues Abzeichen!':'Neue Abzeichen!';
-  $('fin').innerHTML=(up?crest(d.rank)+`<p>Du bist jetzt <b>${RANKS[d.rank][1]}</b>.</p>`:'')+(neu.length?`<div${neu.length>1?' class="badges"':''}>${neu.map(x=>badge(x,true)).join('')}</div>`:'');
+  const d=deeds(),up=d.rank>was.rank,neu=d.all.filter(x=>x.ok&&!was.got.has(x.id));if(!up&&!neu.length)return;
+  $('fh').textContent=up?LK().up:neu.length==1?'Neues Abzeichen!':'Neue Abzeichen!';
+  $('fin').innerHTML=(up?crest(d.rank)+`<p>${LK().reached(`<b>${rankName(d.rank)}</b>`)}</p>`:'')+(neu.length?`<ul class="fest">${neu.map(x=>badge(x,true)).join('')}</ul>`:'');
   $('fdlg').showModal();
 }
 $('fok').onclick=()=>$('fdlg').close();
 // --- Orakel: bei Reihen kommt nur der nächste ungelesene Band in Frage
 function omens(){const w=books.filter(b=>st(b)=='want'&&!b.lent);return w.filter(b=>!b.series||!(+b.vol)||!w.some(x=>norm(x.series)==norm(b.series)&&+x.vol&&+x.vol<+b.vol))}
-const SAY=['Die Nebel lichten sich. Es soll dieses sein:','Die Sterne stehen günstig für:','Eine alte Stimme flüstert:','Das Schicksal hat gewählt:','Im Glas erscheint ein Titel:'];
 let omen=null,orun=0;
 const orow=b=>{const c=skin(b).c;return `<i data-id="${esc(b.id)}" style="background-color:${c[0]};color:${c[1]}">${img(b)||esc([...b.title][0]||'')}</i><span><b>${esc(b.title)}</b><small>${[b.author,b.series?b.series+(b.vol?', Band '+de(b.vol):''):'',b.pages?b.pages+' Seiten':''].filter(Boolean).map(esc).join(' · ')}</small></span>`};
 async function oracle(){
   const me=++orun,l=omens();if(!l.length)return $('odlg').close();
   const pool=l.length>1?l.filter(b=>b.id!=omen?.id):l,pick=pool[Math.floor(Math.random()*pool.length)];
-  $('ogo').disabled=$('oagain').disabled=true;$('oagain').hidden=l.length<2;$('opick').innerHTML='';$('osay').textContent='Das Orakel blickt in deine Wunschliste …';if(!$('odlg').open)$('odlg').showModal();
+  $('ogo').disabled=$('oagain').disabled=true;$('oagain').hidden=l.length<2;$('opick').innerHTML='';$('osay').textContent=LK().wait;if(!$('odlg').open)$('odlg').showModal();
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches){$('orb').className='on';await new Promise(ok=>setTimeout(ok,1400))}
-  if(me!=orun)return;$('orb').className='';omen=pick;$('osay').textContent=SAY[Math.floor(Math.random()*SAY.length)];$('opick').innerHTML=orow(pick);$('ogo').disabled=$('oagain').disabled=false;
+  if(me!=orun)return;$('orb').className='';omen=pick;$('osay').textContent=LK().say[Math.floor(Math.random()*LK().say.length)];$('opick').innerHTML=orow(pick);$('ogo').disabled=$('oagain').disabled=false;
 }
 $('ask').onclick=oracle;$('oagain').onclick=oracle;$('ono').onclick=()=>$('odlg').close();$('odlg').onclose=()=>{orun++;$('orb').className=''};
 $('ogo').onclick=async()=>{const b=omen&&find(omen.id);if(!b)return;const old=strip(b);if(await save(()=>col.doc(b.id).update(begin(b)),'Viel Spaß beim Lesen!',()=>save(()=>col.doc(b.id).set(old)))){$('odlg').close();tab='reading';keep('tab',tab);draw()}};
@@ -141,38 +177,40 @@ $('ogo').onclick=async()=>{const b=omen&&find(omen.id);if(!b)return;const old=st
 const pics=u=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=u});
 let cfile=null,crun=0,curl='';
 async function paint(y){
-  const l=books.filter(b=>st(b)=='read'&&nice(b.done)&&b.done.startsWith(y)).sort(byNew),W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  await Promise.all(['700 40px Almendra','500 40px Alegreya'].map(f=>document.fonts.load(f).catch(()=>{})));
-  x.fillStyle='#17130f';x.fillRect(0,0,W,H);
+  const l=books.filter(b=>st(b)=='read'&&nice(b.done)&&b.done.startsWith(y)).sort(byNew),W=1080,H=1350,Z=LK().pic,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  await Promise.all([`${Z.weight} 40px "${Z.head}"`,`500 40px ${Z.text}`].map(f=>document.fonts.load(f).catch(()=>{})));
+  x.fillStyle=Z.bg;x.fillRect(0,0,W,H);x.fillStyle=Z.wall;x.fillRect(0,0,W,630);
+  if(!LK().plain){
   const sv=document.querySelector('.scene').cloneNode(true);sv.setAttribute('xmlns','http://www.w3.org/2000/svg');sv.setAttribute('width',1400);sv.setAttribute('height',630);
-  const sc=await pics('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(sv)));if(sc)x.drawImage(sc,-160,0,1400,630);
+    const sc=await pics('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(sv)));if(sc)x.drawImage(sc,-160,0,1400,630);
+  }
   const fit=(t,w)=>{if(x.measureText(t).width<=w)return t;const a=[...t];while(a.length&&x.measureText(a.join('')+'…').width>w)a.pop();return a.join('').trimEnd()+'…'};
-  const T=(t,px,py,size,col,o={})=>{x.font=`${o.b?'500':'700'} ${size}px ${o.b?'Alegreya':'Almendra'}, Georgia, serif`;x.fillStyle=col;x.textAlign=o.a||'left';x.fillText(o.w?fit(t,o.w):t,px,py)};
-  x.shadowColor='#000b';x.shadowBlur=10;T('Jahreschronik '+y,60,112,84,'#ffe3a3',{w:960});x.shadowBlur=0;
+  const T=(t,px,py,size,col,o={})=>{x.font=`${o.b?500:Z.weight} ${size}px "${o.b?Z.text:Z.head}", Georgia, serif`;x.fillStyle=col;x.textAlign=o.a||'left';x.fillText(o.w?fit(t,o.w):t,px,py)};
+  if(!LK().plain){x.shadowColor='#000b';x.shadowBlur=10}T(LK().chron+' '+y,60,112,84,Z.title,{w:960});x.shadowBlur=0;
   // Regal
   const best=[...l].sort((a,b)=>num(b)-num(a)||byNew(a,b))[0],row=grouped(l),base=630;let px=60,left=0;
   for(const b of row){
     const s=$('ccov').checked&&okId(b.cover)?src(b.cover):'',i=s&&await pics(s),k=skin(b),w=i?150:k.w*1.700,h=i?225:k.h*1.450;
     if(px+w>1020){left++;continue}
-    if(i){const q=Math.max(w/i.naturalWidth,h/i.naturalHeight),sw=w/q,sh=h/q;x.drawImage(i,(i.naturalWidth-sw)/2,(i.naturalHeight-sh)/2,sw,sh,px,base-h,w,h);x.strokeStyle='#d9a94e';x.lineWidth=4;x.strokeRect(px+2,base-h+2,w-4,h-2)}
-    else{x.fillStyle=k.c[0];x.fillRect(px,base-h,w,h);const g=x.createLinearGradient(px,0,px+w,0);g.addColorStop(0,'#0006');g.addColorStop(.28,'#ffffff26');g.addColorStop(.55,'#fff0');g.addColorStop(1,'#0007');x.fillStyle=g;x.fillRect(px,base-h,w,h);x.fillStyle='#b98d3f';for(const o of [14,22,h-24,h-16])x.fillRect(px,base-h+o,w,4);x.save();x.translate(px+w/2,base-h+42);x.rotate(Math.PI/2);x.textBaseline='middle';T(b.title,0,0,26,k.c[1],{w:h-84});x.restore()}
+    if(i){const q=Math.max(w/i.naturalWidth,h/i.naturalHeight),sw=w/q,sh=h/q;x.drawImage(i,(i.naturalWidth-sw)/2,(i.naturalHeight-sh)/2,sw,sh,px,base-h,w,h);x.strokeStyle=Z.edge;x.lineWidth=4;x.strokeRect(px+2,base-h+2,w-4,h-2)}
+    else{x.fillStyle=k.c[0];x.fillRect(px,base-h,w,h);if(LK().plain){x.fillStyle='#ffffff2e';x.fillRect(px,base-h,7,h);x.fillStyle='#0000001f';x.fillRect(px+w-7,base-h,7,h)}else{const g=x.createLinearGradient(px,0,px+w,0);g.addColorStop(0,'#0006');g.addColorStop(.28,'#ffffff26');g.addColorStop(.55,'#fff0');g.addColorStop(1,'#0007');x.fillStyle=g;x.fillRect(px,base-h,w,h);x.fillStyle='#b98d3f';for(const o of [14,22,h-24,h-16])x.fillRect(px,base-h+o,w,4);}x.save();x.translate(px+w/2,base-h+42);x.rotate(Math.PI/2);x.textBaseline='middle';T(b.title,0,0,26,k.c[1],{w:h-84});x.restore()}
     px+=w+6;
   }
-  x.fillStyle='#57351c';x.fillRect(0,base,W,34);x.fillStyle='#e6bd6a';x.fillRect(0,base,W,5);
-  if(left)T(`und ${left} weitere`,1020,base+78,30,'#c3aa80',{b:1,a:'right'});
+  x.fillStyle=Z.board;x.fillRect(0,base,W,34);x.fillStyle=Z.edge;x.fillRect(0,base,W,5);
+  if(left)T(`und ${left} weitere`,1020,base+78,30,Z.soft,{b:1,a:'right'});
   // Zahlen
   const pg=l.reduce((a,b)=>a+(+b.pages||0),0),rated=l.filter(num),avg=rated.length?de(Math.round(rated.reduce((a,b)=>a+num(b),0)/rated.length*10)/10):'–';
-  [[de(l.length),l.length==1?'Buch':'Bücher'],[pg?de(pg):'–','Seiten'],[avg,'Sterne im Schnitt']].forEach(([a,b],i)=>{T(a,60+i*330,800,92,'#ffe3a3',{w:310});T(b,60+i*330,848,34,'#c3aa80',{b:1})});
-  let yy=930;const line=(a,b,sub)=>{x.fillStyle='#57432a';x.fillRect(60,yy-46,960,2);T(a,60,yy,34,'#c3aa80',{b:1});T(b,370,yy+2,44,'#f0e0bd',{w:650});if(sub)T(sub,370,yy+44,32,'#c3aa80',{b:1,w:650});yy+=sub?134:92};
+  [[de(l.length),l.length==1?'Buch':'Bücher'],[pg?de(pg):'–','Seiten'],[avg,'Sterne im Schnitt']].forEach(([a,b],i)=>{T(a,60+i*330,800,92,Z.num,{w:310});T(b,60+i*330,LK().plain?866:848,34,Z.soft,{b:1})});
+  let yy=930;const line=(a,b,sub)=>{x.fillStyle=Z.line;x.fillRect(60,yy-46,960,2);T(a,60,yy,34,Z.soft,{b:1});T(b,370,yy+2,44,Z.ink,{w:650});if(sub)T(sub,370,yy+44,32,Z.soft,{b:1,w:650});yy+=sub?134:92};
   if(best)line('Lieblingsbuch',best.title,[best.author,num(best)?'★'.repeat(num(best)):''].filter(Boolean).join('  '));
   const g=tally(l,b=>b.genre)[0],a=tally(l,b=>String(b.author||'').trim())[0];
-  if(g)line('Liebstes Genre',g[0]);if(a)line('Meistgelesen',a[0]);line('Rang',RANKS[deeds().rank][1]);
-  T('Mein Bücherregal',540,1312,32,'#d9a94e',{a:'center'});
+  if(g)line('Liebstes Genre',g[0]);if(a)line('Meistgelesen',a[0]);line(LK().rank,rankName(deeds().rank));
+  T('Mein Bücherregal',540,1312,32,Z.foot,{a:'center'});
   return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('leer')),'image/jpeg',.92));
 }
 async function chron(){
-  const me=++crun,y=$('cy').value;$('cgo').disabled=true;cfile=null;$('cpic').textContent='Die Chronik wird geschrieben …';
-  try{const b=await paint(y);if(me!=crun)return;cfile=new File([b],`Jahreschronik-${y}.jpg`,{type:'image/jpeg'});URL.revokeObjectURL(curl);curl=URL.createObjectURL(b);$('cpic').innerHTML=`<img src="${curl}" alt="Jahreschronik ${esc(y)}">`;$('cgo').disabled=false}
+  const me=++crun,y=$('cy').value;$('cgo').disabled=true;cfile=null;$('cpic').textContent='Das Bild wird erstellt …';
+  try{const b=await paint(y);if(me!=crun)return;cfile=new File([b],`${LK().chron}-${y}.jpg`,{type:'image/jpeg'});URL.revokeObjectURL(curl);curl=URL.createObjectURL(b);$('cpic').innerHTML=`<img src="${curl}" alt="${LK().chron} ${esc(y)}">`;$('cgo').disabled=false}
   catch{if(me==crun)$('cpic').textContent='Das Bild ließ sich nicht erstellen.'}
 }
 const cyears=()=>[...new Set(books.filter(b=>st(b)=='read'&&nice(b.done)).map(b=>b.done.slice(0,4)))].sort().reverse();
@@ -192,7 +230,7 @@ function bars(id,t,l,sum,find,none){
 }
 function stats(read){
   if(!loaded)return;
-  const d=deeds(),R=RANKS[d.rank],N=RANKS[d.rank+1],S=sagas(),L=books.filter(b=>b.lent).sort((a,b)=>String(a.lentOn||'9').localeCompare(String(b.lentOn||'9')));
+  const d=deeds(),R=[STEPS[d.rank],rankName(d.rank)],N=d.rank<STEPS.length-1?[STEPS[d.rank+1],rankName(d.rank+1)]:null,S=sagas(),L=books.filter(b=>b.lent).sort((a,b)=>String(a.lentOn||'9').localeCompare(String(b.lentOn||'9')));
   let h=`<div class="rank">${crest(d.rank)}<div><h2>${R[1]}</h2><p>${N?`Noch ${cut(N[0]-d.n,'Buch','Bücher')} bis ${N[1]}`:'Höher geht es nicht.'}</p>${N?`<span class="prog"><u style="width:${(d.n-R[0])/(N[0]-R[0])*100}%"></u></span>`:''}</div></div>`;
   if(read.length){
     const rated=read.filter(num),avg=rated.length?(rated.reduce((a,b)=>a+num(b),0)/rated.length).toLocaleString('de',{maximumFractionDigits:1}):'–',pg=read.reduce((a,b)=>a+(+b.pages||0),0),cnt=read.filter(b=>+b.pages>0).length;
@@ -211,8 +249,8 @@ function stats(read){
      +bars('year','Bücher pro Jahr',years,/^\d/.test(years[0][0])?`${years[0][0]}: ${cut(years[0][1],'Buch','Bücher')}`:'Noch kein Lesedatum eingetragen')
      +bars('author','Meistgelesene Autoren',authors,authors.length?`${authors.length} insgesamt, vorn ${authors[0][0]}`:'',true,'Noch keine Autoren eingetragen');
   }
-  h+=foldBox('badge','Abzeichen',`${d.got.size} von ${BADGES.length} errungen`,`<div class="badges">${[...BADGES].sort((a,b)=>d.got.has(b[0])-d.got.has(a[0])).map(x=>badge(x,d.got.has(x[0]))).join('')}</div>`,false);
-  if(cyears().length)h+='<button id="chron" class="main">Jahreschronik erstellen</button>';
+  const gen=d.sets.flatMap(x=>x[1]);h+=foldBox('badge','Abzeichen',`${gen.filter(x=>x.ok).length} von ${gen.length} errungen${d.guild.length?`, dazu ${cut(d.guild.length,'Genre','Genres')}`:''}`,trophies(d),false);
+  if(cyears().length)h+='<button id="chron" class="main">'+LK().chron+' erstellen</button>';
   $('stats').innerHTML=h;
 }
 function stars(){$('stars').innerHTML=[1,2,3,4,5].map(i=>`<button type="button" data-s="${i}" aria-label="${i} Sterne" aria-pressed="${i==rating}">${i<=rating?'★':'☆'}</button>`).join('')}
@@ -554,6 +592,14 @@ $('copy').onclick=async()=>{
   const t=Object.keys(NAMES).map(k=>NAMES[k]+'\n'+(books.filter(b=>st(b)==k).sort(SORT.title).map(b=>'- '+b.title+(b.author?', '+b.author:'')+(num(b)?` (${num(b)}/5)`:'')+(nice(b.done)?', '+nice(b.done):'')).join('\n')||'-')).join('\n\n');
   try{await navigator.clipboard.writeText(t);toast('Liste kopiert')}catch{toast('Kopieren wurde vom Browser abgelehnt.')}
 };
+// --- Aussehen
+const swatch=L=>{const c=L.col,wood=L.pic.board;return `<svg viewBox="0 0 100 74" aria-hidden="true"><path fill="${L.pic.bg}" d="M0 0h100v74H0z"/><path fill="${L.pic.wall}" d="M0 0h100v50H0z"/>${L.plain?'':'<circle cx="78" cy="15" r="8" fill="#eebf6c"/><path fill="#2f3b47" d="M36 50l18-18 12 9 14-15 20 24z"/>'}${[[8,30,1],[20,36,2],[33,27,5],[45,33,0]].map(([x,h,i])=>`<path fill="${c[i][0]}" d="M${x} ${50-h}h10v${h}H${x}z"/>${L.plain?'':`<path fill="#d9a94e" d="M${x} ${54-h}h10v2H${x}zM${x} 44h10v2H${x}z"/>`}`).join('')}<path fill="${wood}" d="M0 50h100v5H0z"/><path fill="${L.pic.num}" d="M8 61h34v6H8z"/></svg>`};
+function dress(){
+  const L=LK();$('askt').textContent=L.ask;$('oh').textContent=L.draw;$('ch').textContent=L.chron;
+  $('looks').lastElementChild.innerHTML=Object.entries(LOOKS).map(([k,x])=>`<button data-look="${k}" aria-pressed="${k==look}">${swatch(x)}${x.name}</button>`).join('');
+}
+$('looks').onclick=e=>{const k=e.target.closest('[data-look]')?.dataset.look;if(!k||k==look)return;const y=$('looks').getBoundingClientRect().top;look=k;keep('look',k);wear();dress();draw();scrollBy(0,$('looks').getBoundingClientRect().top-y);$('looks').querySelector('[aria-pressed=true]').focus({preventScroll:true})};
+dress();
 if(NAMES[keep('tab')]||keep('tab')=='stats')tab=keep('tab');
 if(SORT[keep('sort')])$('sort').value=keep('sort');
 draw();stars();
