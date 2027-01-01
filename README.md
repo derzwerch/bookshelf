@@ -16,7 +16,7 @@ Die App läuft im Browser und lässt sich auf den Home-Bildschirm legen. Sie bra
 
 **Bücher erfassen**
 - Strichcode scannen, nach Titel oder ISBN suchen oder von Hand eintragen
-- Cover aus dem Netz übernehmen oder selbst fotografieren
+- Cover aus dem Netz übernehmen oder selbst fotografieren, die App erkennt die Kanten, schneidet zu und zieht das Bild gerade, ganz ohne fremde Dienste
 - Warnung, wenn ein Titel schon in der Liste steht
 
 **Lesen verfolgen**

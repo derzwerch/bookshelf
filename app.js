@@ -4,7 +4,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const NAMES={read:'Gelesen',reading:'Lese ich',want:'Wunschliste'};
 const GENRES=['Belletristik','Biografie','Comic und Manga','Erotik','Fantasy','Historischer Roman','Horror','Humor','Jugendbuch','Kinderbuch','Klassiker','Krimi','Kurzgeschichten','Liebesroman','Lyrik','Ratgeber','Reise','Romantasy','Sachbuch','Science-Fiction','Thriller','Sonstiges'];
 const COL=[['#3a1a26','#e3c27c'],['#1b3a30','#e3c27c'],['#1c2e4d','#e3c27c'],['#402a19','#e3c27c'],['#35223f','#e3c27c'],['#4a3712','#e8cb8a'],['#283840','#e3c27c']];
-let run=0,hits=[],goals=null,goal=0,cover='',blob=null,prevUrl='',pid=null,books=[],col=null,loaded=false,tab='read',edit=null,rating=0,timer;
+let photo=null,run=0,hits=[],goals=null,goal=0,cover='',blob=null,prevUrl='',pid=null,books=[],col=null,loaded=false,tab='read',edit=null,rating=0,timer;
 const keep=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{}};
 const hash=s=>[...String(s)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -216,7 +216,7 @@ function stats(read){
   $('stats').innerHTML=h;
 }
 function stars(){$('stars').innerHTML=[1,2,3,4,5].map(i=>`<button type="button" data-s="${i}" aria-label="${i} Sterne" aria-pressed="${i==rating}">${i<=rating?'★':'☆'}</button>`).join('')}
-function preview(){URL.revokeObjectURL(prevUrl);prevUrl=blob?URL.createObjectURL(blob):'';$('prev').innerHTML=blob?`<img src="${prevUrl}" alt="Cover">`:img({cover})||'Kein Cover';$('nopic').hidden=!blob&&!cover;$('pic').hidden=false}
+function preview(){URL.revokeObjectURL(prevUrl);prevUrl=blob?URL.createObjectURL(blob):'';$('prev').innerHTML=blob?`<img src="${prevUrl}" alt="Cover">`:img({cover})||'Kein Cover';$('nopic').hidden=!blob&&!cover;$('recut').hidden=!blob&&!(okId(cover)&&src(cover));$('pic').hidden=false}
 async function shrink(f,W=600,H=900){const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const k=Math.min(1,W/i.naturalWidth,H/i.naturalHeight),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('leer')),'image/jpeg',.85))}finally{URL.revokeObjectURL(u)}}
 function fields(){
   $('lpage').hidden=$('status').value!='reading';$('page').disabled=$('lpage').hidden;
@@ -230,7 +230,7 @@ function open(b,draft){
   for(const k of['title','author','done','note','page','pages','series','vol','seriesTotal','lent','lentOn'])$(k).value=v[k]||'';
   $('dser').open=!!v.series;$('dlent').open=!!v.lent;$('serl').innerHTML=sagas().map(x=>`<option value="${esc(x.name)}">`).join('');
   $('genre').innerHTML='<option value="">Keine Angabe</option>'+[...new Set([...GENRES,v.genre].filter(Boolean))].map(g=>`<option>${esc(g)}</option>`).join('');$('genre').value=v.genre||'';
-  $('status').value=NAMES[v.status]?v.status:'read';rating=num(v);cover=okCover(v.cover);blob=null;$('file').value='';preview();
+  $('status').value=NAMES[v.status]?v.status:'read';rating=num(v);cover=okCover(v.cover);blob=null;photo=null;$('pinfo').textContent='';krun++;$('file').value='';preview();
   $('h').textContent=edit?'Buch bearbeiten':'Buch eintragen';$('del').hidden=!edit;run++;hits=[];$('hits').innerHTML='';info('');$('find').disabled=false;
   stars();fields();if(!$('dlg').open)$('dlg').showModal();
 }
@@ -252,7 +252,138 @@ $('pform').oninput=()=>{pshow()};
 $('pcancel').onclick=()=>$('pdlg').close();
 $('pform').onsubmit=async e=>{e.preventDefault();if(await save(()=>col.doc(pid).update({page:+$('ppage').value,pages:+$('ptotal').value,log:jot(find(pid),+$('ppage').value)}),$('pct').textContent+' gelesen'))$('pdlg').close()};
 $('pdone').onclick=async()=>{const b=find(pid);if(!b)return;const old=strip(b),was=deeds();if(await save(()=>col.doc(b.id).update({status:'read',done:today(),log:b.pages>0&&b.log?.length?jot(b,+b.pages):b.log||[]}),'Ab ins Regal!',()=>save(()=>col.doc(b.id).set(old)))){$('pdlg').close();cheer(was)}};
-$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;try{blob=await shrink(f);preview()}catch{toast('Dieses Bild lässt sich nicht öffnen. Bitte ein anderes wählen.')}};
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;try{await autoCrop(f)}catch{toast('Dieses Bild lässt sich nicht öffnen. Bitte ein anderes wählen.')}};
+// --- Cover zuschneiden: vier Ecken ziehen, schräge Fotos werden entzerrt. Alles läuft auf dem Gerät.
+let K=null,krun=0;const CN=['oben links','oben rechts','unten rechts','unten links'];
+const FULL=()=>[[0,0],[1,0],[1,1],[0,1]];
+const convex=q=>q.every((p,i)=>{const a=q[(i+1)%4],b=q[(i+2)%4];return (a[0]-p[0])*(b[1]-a[1])-(a[1]-p[1])*(b[0]-a[0])>.004});
+// Verkleinert stufenweise, damit Maserung und Rauschen verschwinden.
+function small(cv,max){
+  const k=Math.min(1,max/Math.max(cv.width,cv.height)),w=Math.max(8,Math.round(cv.width*k)),h=Math.max(8,Math.round(cv.height*k)),c=document.createElement('canvas');
+  let from=cv,fw=cv.width,fh=cv.height;while(fw>w*2){const t=document.createElement('canvas');t.width=fw>>=1;t.height=fh>>=1;t.getContext('2d').drawImage(from,0,0,fw,fh);from=t}
+  c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(from,0,0,w,h);return {w,h,d:x.getImageData(0,0,w,h).data};
+}
+// Misst jede Kante nach: quer zur groben Linie den schärfsten Farbwechsel suchen, dann die Gerade nehmen, auf der die meisten Punkte liegen.
+function refine(cv,q){
+  const {w,h,d}=small(cv,560),P=q.map(([a,b])=>[a*w,b*h]),R=Math.round(Math.max(w,h)*.045),lines=[];let sure=1;
+  const at=(x,y,o)=>{x=Math.min(w-1.01,Math.max(0,x));y=Math.min(h-1.01,Math.max(0,y));const i=x|0,j=y|0,u=x-i,v=y-j,n=(j*w+i)*4+o;return (d[n]*(1-u)+d[n+4]*u)*(1-v)+(d[n+w*4]*(1-u)+d[n+w*4+4]*u)*v};
+  for(let s=0;s<4;s++){
+    const a=P[s],b=P[(s+1)%4],len=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/len,ty=(b[1]-a[1])/len,nx=ty,ny=-tx,pts=[],N=48;
+    for(let i=0;i<N;i++){
+      const t=len*(.07+.86*i/(N-1)),cx=a[0]+tx*t,cy=a[1]+ty*t,g=[];
+      for(let o=-R;o<=R;o++){let z=0;for(let c=0;c<3;c++)z+=Math.abs(at(cx+nx*(o+1),cy+ny*(o+1),c)-at(cx+nx*(o-1),cy+ny*(o-1),c));g.push([z,o])}
+      // die drei stärksten örtlichen Spitzen je Querschnitt
+      g.filter((v,k)=>k&&k<g.length-1&&v[0]>=g[k-1][0]&&v[0]>g[k+1][0]&&v[0]>24).sort((x,y)=>y[0]-x[0]).slice(0,3).forEach(([z,o])=>pts.push([t,o,i,z]));
+    }
+    let best=null;
+    for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
+      const p=pts[i],u=pts[j];if(u[0]-p[0]<len*.3)continue;const m=(u[1]-p[1])/(u[0]-p[0]);if(Math.abs(m)>.14)continue;
+      const k=p[1]-m*p[0],seen=new Set();let sc=0;for(const v of pts)if(Math.abs(m*v[0]+k-v[1])<1.3&&!seen.has(v[2])){seen.add(v[2]);sc+=1+Math.min(1,v[3]/160)}
+      if(!best||sc>best.sc)best={m,k,sc,n:seen.size};
+    }
+    if(!best||best.n<N*.35)return null;
+    const ins=pts.filter(v=>Math.abs(best.m*v[0]+best.k-v[1])<1.6),n=ins.length,mt=ins.reduce((z,v)=>z+v[0],0)/n,mo=ins.reduce((z,v)=>z+v[1],0)/n,m=ins.reduce((z,v)=>z+(v[0]-mt)*(v[1]-mo),0)/Math.max(1e-6,ins.reduce((z,v)=>z+(v[0]-mt)**2,0)),k=mo-m*mt;
+    sure=Math.min(sure,best.n/N);lines.push([[a[0]+nx*k,a[1]+ny*k],[a[0]+tx*len+nx*(k+m*len),a[1]+ty*len+ny*(k+m*len)]]);
+  }
+  const meet=([a,b],[c,e])=>{const x=(a[0]-b[0])*(c[1]-e[1])-(a[1]-b[1])*(c[0]-e[0]),p=a[0]*b[1]-a[1]*b[0],o=c[0]*e[1]-c[1]*e[0];return [(p*(c[0]-e[0])-(a[0]-b[0])*o)/x,(p*(c[1]-e[1])-(a[1]-b[1])*o)/x]};
+  const Q=[0,1,2,3].map(i=>{const [x,y]=meet(lines[(i+3)%4],lines[i]);return [x/w,y/h]});
+  return Q.every(([a,b])=>a>-.01&&b>-.01&&a<1.01&&b<1.01)&&convex(Q)?{q:Q.map(p=>p.map(v=>Math.min(1,Math.max(0,v)))),sure}:null;
+}
+// Sucht das Buch ohne fremde Dienste: was sich vom Rand des Fotos abhebt, größte Fläche, deren vier Ecken.
+function detect(cv){
+  const {w,h,d}=small(cv,240);
+  const edge=[],m=Math.max(2,Math.round(Math.min(w,h)*.035));for(let y=0;y<h;y++)for(let i=0;i<w;i++)if(i<m||y<m||i>=w-m||y>=h-m)edge.push((y*w+i)*4);
+  const mid=l=>l.sort((a,b)=>a-b)[l.length>>1],bg=[0,1,2].map(o=>mid(edge.map(i=>d[i+o]))),B2=bg[0]**2+bg[1]**2+bg[2]**2+1;
+  const raw=i=>Math.hypot(d[i]-bg[0],d[i+1]-bg[1],d[i+2]-bg[2]);
+  // Schatten ist derselbe Untergrund, nur dunkler: dann zählt allein die Abweichung im Farbton
+  const dist=i=>{const k=(d[i]*bg[0]+d[i+1]*bg[1]+d[i+2]*bg[2])/B2;return k<1&&k>.42?Math.hypot(d[i]-k*bg[0],d[i+1]-k*bg[1],d[i+2]-k*bg[2])*1.6:raw(i)};
+  const e=edge.map(dist).sort((a,b)=>a-b),base=Math.max(18,e[Math.floor(e.length*.93)]*1.15);if(base>130)return null;
+  let top=null;
+  for(const f of [1,1.35,1.8,2.4,3.2]){
+    const T=base*f,N=w*h,on=new Uint8Array(N);for(let i=0;i<N;i++)on[i]=dist(i*4)>T?1:0;
+    const grow=(s,was,to)=>{const g=[s],st=[s];on[s]=to;while(st.length){const i=st.pop(),px=i%w;for(const n of [px?i-1:-1,px<w-1?i+1:-1,i-w,i+w])if(n>=0&&n<N&&on[n]==was){on[n]=to;st.push(n);g.push(n)}}return g};
+    let best=[];for(let s=0;s<N;s++)if(on[s]==1){const g=grow(s,1,2);if(g.length>best.length)best=g}
+    if(best.length<N*.05)continue;
+    // Löcher im Buch füllen: nur was vom Bildrand aus erreichbar ist, zählt als Hintergrund
+    on.fill(0);for(const i of best)on[i]=1;for(let i=0;i<N;i++){const px=i%w;if((px==0||px==w-1||i<w||i>=N-w)&&!on[i])grow(i,0,3)}
+    let size=0,touch=0;for(let i=0;i<N;i++)if(on[i]!=3){size++;const px=i%w;if(px==0||px==w-1||i<w||i>=N-w)touch++}
+    const ext=f=>{let v=-1e9,r=0;for(const i of best){const n=f(i%w,i/w|0);if(n>v){v=n;r=i}}return [r%w,r/w|0]};
+    const p=[ext((a,b)=>-a-b),ext((a,b)=>a-b),ext((a,b)=>a+b),ext((a,b)=>b-a)],q=p.map(([a,b],i)=>[(a+(i==1||i==2?1:0))/w,(b+(i>1?1:0))/h]);
+    if(!convex(q))continue;
+    let both=0,quad=0;const P=q.map(([a,b])=>[a*w,b*h]);
+    for(let i=0;i<N;i++){const a=i%w+.5,b=(i/w|0)+.5;let ins=true;for(let j=0;j<4&&ins;j++){const u=P[j],v=P[(j+1)%4];ins=(v[0]-u[0])*(b-u[1])-(v[1]-u[1])*(a-u[0])>=0}if(ins){quad++;if(on[i]!=3)both++}}
+    const fit=both/(quad+size-both);
+    if(!top||fit>top.fit)top={q,fit,touch};
+  }
+  if(!top||top.fit<.62)return null;
+  const f=refine(cv,top.q);if(!f)return {q:top.q,sure:false};
+  const P=f.q.map(([a,b])=>[a*cv.width,b*cv.height]),L=(a,b)=>Math.hypot(P[a][0]-P[b][0],P[a][1]-P[b][1]),o=[L(0,1),L(3,2)],v=[L(0,3),L(1,2)],r=(o[0]+o[1])/(v[0]+v[1]);
+  const even=Math.min(...o)/Math.max(...o)>.72&&Math.min(...v)/Math.max(...v)>.72,near=f.q.every((p,i)=>Math.hypot(p[0]-top.q[i][0],p[1]-top.q[i][1])<.075);
+  return {q:f.q,sure:f.sure>.62&&top.fit>.86&&top.touch<3&&even&&near&&r>.5&&r<.9};
+}
+// Entzerrt das Viereck zu einem geraden Cover.
+function flatten(cv,q,fresh,W=600,H=900){
+  const P=q.map(p=>[p[0]*(cv.width-1),p[1]*(cv.height-1)]),L=(a,b)=>Math.hypot(P[a][0]-P[b][0],P[a][1]-P[b][1]);
+  let w=(L(0,1)+L(3,2))/2,h=(L(0,3)+L(1,2))/2;const k=Math.min(W/w,H/h,1);w=Math.max(20,Math.round(w*k));h=Math.max(20,Math.round(h*k));
+  const [[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=P,dx1=x1-x2,dx2=x3-x2,sx=x0-x1+x2-x3,dy1=y1-y2,dy2=y3-y2,sy=y0-y1+y2-y3,D=dx1*dy2-dx2*dy1;
+  const g=(sx*dy2-dx2*sy)/D,hh=(dx1*sy-sx*dy1)/D,a=x1-x0+g*x1,b=x3-x0+hh*x3,d=y1-y0+g*y1,e=y3-y0+hh*y3;
+  const SW=cv.width,S=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,SW,cv.height).data,c=document.createElement('canvas');c.width=w;c.height=h;const X=c.getContext('2d'),O=X.createImageData(w,h),o=O.data,MX=SW-1.001,MY=cv.height-1.001,hist=new Uint32Array(256);
+  for(let j=0,n=0;j<h;j++){const v=j/(h-1);for(let i=0;i<w;i++,n+=4){
+    const u=i/(w-1),z=g*u+hh*v+1,fx=Math.min(MX,Math.max(0,(a*u+b*v+x0)/z)),fy=Math.min(MY,Math.max(0,(d*u+e*v+y0)/z)),ix=fx|0,iy=fy|0,tx=fx-ix,ty=fy-iy,s=(iy*SW+ix)*4,r=s+SW*4;
+    for(let t=0;t<3;t++)o[n+t]=(S[s+t]*(1-tx)+S[s+4+t]*tx)*(1-ty)+(S[r+t]*(1-tx)+S[r+4+t]*tx)*ty;
+    o[n+3]=255;hist[(o[n]*77+o[n+1]*150+o[n+2]*29)>>8]++}}
+  if(fresh){ // behutsam: dunkle Stellen dunkler, helle heller, nie mehr als das Anderthalbfache
+    const at=p=>{let s=0;for(let i=0;i<256;i++){s+=hist[i];if(s>=w*h*p)return i}return 255},lo=Math.min(35,at(.01)),f=Math.max(1,Math.min(1.5,248/Math.max(1,at(.99)-lo)));
+    for(let n=0;n<o.length;n++)if(n%4!=3)o[n]=(o[n]-lo)*f;
+  }
+  X.putImageData(O,0,0);return c;
+}
+async function toCanvas(f,max=1600){const u=typeof f=='string'?f:URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const k=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(i,0,0,c.width,c.height);return c}finally{if(typeof f!='string')URL.revokeObjectURL(u)}}
+function kdraw(done){
+  const s=$('kcv');if(s.width!=K.cv.width||s.height!=K.cv.height||K.dirty){s.width=K.cv.width;s.height=K.cv.height;s.getContext('2d').drawImage(K.cv,0,0);K.dirty=false}
+  $('kbox').style.aspectRatio=s.width+'/'+s.height;$('kbox').style.width=`min(100%,${(44*s.width/s.height).toFixed(2)}vh)`;
+  $('kq').setAttribute('points',K.q.map(p=>p[0]*100+','+p[1]*100).join(' '));$('kshade').setAttribute('d','M0 0H100V100H0Z M'+K.q.map(p=>p[0]*100+' '+p[1]*100).join('L')+'Z');
+  document.querySelectorAll('#kbox [data-c]').forEach((b,i)=>{b.style.left=K.q[i][0]*100+'%';b.style.top=K.q[i][1]*100+'%'});
+  if(done!==false){const c=flatten(K.cv,K.q,$('kfresh').checked,160,240);$('kout').width=c.width;$('kout').height=c.height;$('kout').getContext('2d').drawImage(c,0,0)}
+}
+function kmove(i,x,y){const q=K.q.map(p=>[...p]);q[i]=[Math.min(1,Math.max(0,x)),Math.min(1,Math.max(0,y))];if(convex(q))K.q=q}
+function loupe(i){
+  const l=$('kloupe');l.hidden=i==null;if(i==null)return;const [x,y]=K.q[i],c=l.getContext('2d'),r=K.cv.width*.07;l.className=x<.5&&y<.5?'r':'';
+  c.fillStyle='#000';c.fillRect(0,0,200,200);c.drawImage(K.cv,x*K.cv.width-r,y*K.cv.height-r,2*r,2*r,0,0,200,200);c.strokeStyle='#ffbe55';c.lineWidth=3;c.beginPath();for(const n of [K.q[(i+1)%4],K.q[(i+3)%4]]){c.moveTo(100,100);c.lineTo(100+(n[0]-x)*K.cv.width/r*100,100+(n[1]-y)*K.cv.height/r*100)}c.stroke();
+}
+const take1=(cv,q,fresh)=>new Promise(ok=>flatten(cv,q,fresh).toBlob(ok,'image/jpeg',.88));
+// Normalfall: Foto rein, fertiges Cover raus. Nur wenn die Kanten nicht sicher sind, öffnet sich der Zuschnitt.
+async function autoCrop(f){
+  const me=++krun;$('pinfo').textContent='Cover wird zugeschnitten …';
+  let cv;try{cv=await toCanvas(f)}catch(e){$('pinfo').textContent='';throw e}
+  if(me!=krun||!$('dlg').open)return;
+  // Fotos vom iPhone sind 3:4 oder 9:16. Ein Bild im Buchformat ist schon ein fertiges Cover.
+  const a=cv.width/cv.height,whole=a>.6&&a<.72;let d=null;if(!whole)try{d=detect(cv)}catch(e){console.warn('Kantensuche',e)}
+  if(!d?.sure&&!whole){$('pinfo').textContent='';return crop(cv,null,d?.q)}
+  const q=whole?FULL():d.q,b=await take1(cv,q,!whole);if(me!=krun||!$('dlg').open||!b)return;
+  blob=b;photo={cv,q};preview();$('pinfo').textContent=whole?'Bild als Ganzes übernommen. Mit „Zuschneiden“ kannst du es anpassen.':'Automatisch zugeschnitten. Passt etwas nicht, tippe auf „Zuschneiden“.';
+}
+async function crop(from,known,auto){
+  const me=++krun,cv=from instanceof HTMLCanvasElement?from:await toCanvas(from);if(me!=krun)return;
+  const a=cv.width/cv.height;
+  K={cv,q:known||auto||(a>.58&&a<.72?FULL():[[.06,.06],[.94,.06],[.94,.94],[.06,.94]]),dirty:true};
+  $('kinfo').textContent=auto?'Die Kanten waren nicht ganz eindeutig. Zieh die Ecken zurecht, falls nötig.':'Zieh die vier Ecken auf die Ecken des Buchs.';
+  if(!$('kdlg').open)$('kdlg').showModal();kdraw();
+}
+document.querySelectorAll('#kbox [data-c]').forEach((b,i)=>{
+  let off=null;b.setAttribute('aria-label','Ecke '+CN[i]);
+  b.onpointerdown=e=>{e.preventDefault();b.focus({preventScroll:true});b.setPointerCapture(e.pointerId);const r=$('kbox').getBoundingClientRect();off=[K.q[i][0]-(e.clientX-r.left)/r.width,K.q[i][1]-(e.clientY-r.top)/r.height];loupe(i)};
+  b.onpointermove=e=>{if(!off)return;const r=$('kbox').getBoundingClientRect();kmove(i,(e.clientX-r.left)/r.width+off[0],(e.clientY-r.top)/r.height+off[1]);kdraw(false);loupe(i)};
+  b.onpointerup=b.onpointercancel=()=>{if(off){off=null;loupe(null);kdraw()}};
+  b.onkeydown=e=>{const s=e.shiftKey?.03:.005,m={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];if(m){e.preventDefault();kmove(i,K.q[i][0]+m[0],K.q[i][1]+m[1]);kdraw()}};
+});
+$('kturn').onclick=()=>{const o=K.cv,c=document.createElement('canvas');c.width=o.height;c.height=o.width;const x=c.getContext('2d',{willReadFrequently:true});x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(o,0,0);const t=K.q.map(([a,b])=>[1-b,a]);K={cv:c,q:[t[3],t[0],t[1],t[2]],dirty:true};kdraw()};
+$('kall').onclick=()=>{K.q=FULL();kdraw()};
+$('kfresh').onchange=()=>kdraw();
+$('kno').onclick=()=>$('kdlg').close();
+$('kdlg').onclose=()=>loupe(null);
+$('kok').onclick=()=>{const {cv,q}=K;flatten(cv,q,$('kfresh').checked).toBlob(b=>{if(!b)return toast('Das Bild ließ sich nicht zuschneiden.');blob=b;photo={cv,q};preview();$('pinfo').textContent='';$('kdlg').close()},'image/jpeg',.88)};
+$('recut').onclick=async()=>{try{photo?await crop(photo.cv,photo.q):await crop(blob||src(cover),FULL())}catch{toast('Dieses Bild lässt sich nicht öffnen.')}};
 const dataUrl=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=()=>no(f.error);f.readAsDataURL(b)});
 function info(t){$('sinfo').textContent=t;$('sinfo').hidden=!t}
 // --- Suche im Netz
@@ -274,7 +405,7 @@ async function take(b,me){
   if(!covers.length&&b.isbn){try{covers=(await lookup.find(b.isbn)).books[0]?.covers||[]}catch{}}
   const u=await lookup.cover(covers.map(okUrl).filter(Boolean));if(me!=run)return;
   if(u){
-    cover=u;blob=null;
+    cover=u;blob=null;photo=null;
     // Wenn die Datenbank es erlaubt, liegt das Cover danach auf dem Gerät, sonst wird es verlinkt.
     try{const r=await fetch(u,{signal:AbortSignal.timeout(8000),referrerPolicy:'no-referrer'});if(r.ok){const s=await shrink(await r.blob());if(me!=run)return;blob=s}}catch{}
     if(me!=run)return;preview();
@@ -339,7 +470,7 @@ $('scanb').onclick=async()=>{
 $('vstop').onclick=()=>$('vdlg').close();
 $('vdlg').onclose=camOff;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('vdlg').open)$('vdlg').close()});
-$('dlg').onclose=()=>{run++};
+$('dlg').onclose=()=>{run++;krun++;photo=K=null};
 // --- Sicherung
 const plain=m=>Object.fromEntries(m);
 function pack(){
@@ -386,7 +517,7 @@ $('imp').onchange=async()=>{
   $('imp').value='';
   if(await save(()=>store.write(r.ops)))toast(r.neu+r.upd?`Importiert: ${r.neu} neu, ${r.upd} aktualisiert`:'Alles schon auf dem neuesten Stand.');
 };
-$('nopic').onclick=()=>{blob=null;cover='';$('file').value='';preview()};
+$('nopic').onclick=()=>{$('pinfo').textContent='';blob=null;photo=null;cover='';$('file').value='';preview()};
 $('gf').onsubmit=e=>{e.preventDefault();const v=+$('goal').value||0;if(goals)save(()=>goals.doc(today().slice(0,4)).set({count:v}),v?'Jahresziel gespeichert':'Jahresziel entfernt').then(ok=>ok&&$('goal').blur())};
 $('add').onclick=()=>open();
 $('tabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;$('q').value='';keep('tab',tab);draw()}};
