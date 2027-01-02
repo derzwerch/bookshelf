@@ -1,0 +1,15 @@
+# Versionen
+
+Die Nummer besteht aus drei Teilen: große Umbauten, neue Funktionen, Fehlerbehebungen.
+
+## 1.2.0 (02.01.2027)
+- Die App zeigt ihre Version, prüft auf Updates und lädt sie auf Knopfdruck
+- Neue Fassungen werden erst aktiv, wenn alle Dateien vollständig geladen sind
+- Mit eingetragenem Vornamen begrüßt die App dich beim Öffnen
+
+## 1.1.0 (02.01.2027)
+- Das Regal zeigt nur noch Buchrücken, dicker oder dünner je nach Seitenzahl und unterschiedlich hoch
+- Ein Tipp auf einen Buchrücken zeigt das Cover
+
+## 1.0.0 (01.01.2027)
+- Erste veröffentlichte Fassung
