@@ -2,7 +2,7 @@
 
 # Mein Bücherregal
 
-Ein Lese-Tracker mit drei Designs: Fantasy mit Burg und Drache, dazu schlicht in Beere oder Blau. Er zeigt, was du gelesen hast, wo du gerade stehst und welches Buch als Nächstes wartet.
+Ein Lese-Tracker mit fünf Designs: Fantasy mit Burg und Drache, Grusel mit Friedhof und Rabe, ein Feenwald, dazu schlicht in Beere oder Blau. Er zeigt, was du gelesen hast, wo du gerade stehst und welches Buch als Nächstes wartet.
 
 Die App läuft im Browser und lässt sich auf den Home-Bildschirm legen. Sie braucht kein Konto, und deine Bücherliste bleibt auf deinem Gerät.
 
@@ -12,11 +12,11 @@ Die App läuft im Browser und lässt sich auf den Home-Bildschirm legen. Sie bra
 
 *Alle Bücher und Personen auf den Bildern sind erfunden.*
 
-## Drei Designs
+## Fünf Designs
 
-![Dasselbe Regal in den Designs Fantasy, Beere und Blau](bild-designs.png)
+![Dasselbe Regal in den Designs Fantasy, Grusel, Feenwald, Beere und Blau](bild-designs.png)
 
-Umschalten kannst du jederzeit in der Übersicht unter „Aussehen“. Alle drei haben eine helle und eine dunkle Variante und richten sich nach der Einstellung deines Geräts. In den schlichten Designs heißen Orakel, Ränge und Jahreschronik Zufallsbuch, Stufen und Jahresrückblick.
+Umschalten kannst du jederzeit in der Übersicht unter „Aussehen“. Alle haben eine helle und eine dunkle Variante und richten sich nach der Einstellung deines Geräts. In den schlichten Designs heißen Orakel, Ränge und Jahreschronik Zufallsbuch, Stufen und Jahresrückblick.
 
 ## Was sie kann
 
@@ -95,4 +95,4 @@ Für ein neues Release die Nummer in `app.js`, `version.json` und `sw.js` erhöh
 
 Die Buchdaten stammen von der [Deutschen Nationalbibliothek](https://www.dnb.de) und von [Open Library](https://openlibrary.org).
 
-Strichcodes liest [ZXing](https://github.com/zxing-js/library). Die Schriften sind Almendra, Alegreya, Young Serif und Figtree. Die Lizenzen stehen in [LICENSES.txt](LICENSES.txt).
+Strichcodes liest [ZXing](https://github.com/zxing-js/library). Die Schriften sind Almendra, Grenze Gotisch, Milonga, Alegreya, Young Serif und Figtree. Die Lizenzen stehen in [LICENSES.txt](LICENSES.txt).

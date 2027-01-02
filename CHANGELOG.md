@@ -2,6 +2,11 @@
 
 Die Nummer besteht aus drei Teilen: große Umbauten, neue Funktionen, Fehlerbehebungen.
 
+## 1.5.0 (02.01.2027)
+- Neues Design „Grusel“: ein Friedhof im Nebel, ein kahler Baum und ein Rabe vor dem Vollmond
+- Neues Design „Feenwald“: eine Fee, leuchtende Laternen und bunte Pilze in der Dämmerung
+- Beide bringen eigene Ränge, Abzeichen-Namen und Sprüche mit. Umschalten geht in der Übersicht unter „Aussehen“
+
 ## 1.4.0 (02.01.2027)
 - Patch Notes: Im Bereich „Version“ steht jetzt, was sich in jeder Fassung geändert hat, auch vor dem Aktualisieren
 
