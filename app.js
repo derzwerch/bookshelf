@@ -1,7 +1,7 @@
 'use strict';
 {
 // Version dieser Fassung. Bei jedem Release auch in version.json und sw.js erhöhen.
-const VERSION='1.2.0',STAND='2027-01-02';
+const VERSION='1.2.1',STAND='2027-01-02';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const NAMES={read:'Gelesen',reading:'Lese ich',want:'Wunschliste'};
 const GENRES=['Belletristik','Biografie','Comic und Manga','Dystopie','Erotik','Fantasy','Historischer Roman','Horror','Humor','Jugendbuch','Kinderbuch','Klassiker','Krimi','Kurzgeschichten','Liebesroman','Lyrik','New Adult','Ratgeber','Reise','Romantasy','Sachbuch','Science-Fiction','Thriller','True Crime','Sonstiges'];
@@ -23,8 +23,36 @@ const img=b=>src(b.cover)?`<img src="${esc(src(b.cover))}" alt="" referrerpolicy
 // Lädt ein Cover nicht (offline, gelöscht), steht dort der Anfangsbuchstabe oder der Titel.
 addEventListener('error',e=>{const i=e.target;if(i?.tagName!='IMG')return;const p=i.parentElement,b=i.closest('[data-id]');i.remove();if(p&&b)p.id=='bcov'?face(find(b.dataset.id),true):p.textContent=[...(find(b.dataset.id)?.title||'')][0]||''},true);
 // Dicke des Buchrückens nach Seitenzahl, ohne Angabe mittel. Die Höhe ist pro Buch zufällig, aber fest; Bände einer Reihe sind gleich hoch.
-const thick=p=>p>0?Math.round(Math.max(24,Math.min(92,12+p*.07))):34;
+const thick=p=>p>0?Math.round(Math.max(29,Math.min(94,14+p*.07))):36;
 const skin=b=>{const h=hash(b.series?norm(b.series):b.id);return {c:LK().col[h%7],w:thick(+b.pages||0),h:Math.round((150+(Math.imul(h,2654435761)>>>8)%13*5.2)*(LK().plain?1:1.12))}};
+// --- Titel auf dem Buchrücken: sucht die größte Schrift, mit der er in bis zu drei Zeilen ganz draufpasst
+const pen=document.createElement('canvas').getContext('2d'),wide=new Map();
+const width=t=>{const k=look+'|'+t;if(!wide.has(k)){const Z=LK().pic;pen.font=`${Z.weight} 100px "${Z.head}", Georgia, serif`;wide.set(k,pen.measureText(t).width/100)}return wide.get(k)};
+function wrap(words,max){const l=[];for(const w of words){const t=l.length?l.at(-1)+' '+w:w;if(l.length&&width(t)<=max)l[l.length-1]=t;else{if(width(w)>max)return null;l.push(w)}}return l}
+function setType(title,len,thickness,cap,min){
+  const go=t=>{
+    const words=t.trim().split(/\s+/);
+    for(let s=cap;s>=min;s-=.5){
+      const room=Math.min(3,Math.floor(thickness/(s*1.06))),l=room>0&&wrap(words,len/s);if(!l||l.length>room)continue;
+      // Zeilen ausgleichen: so schmal setzen, wie es ohne zusätzliche Zeile geht
+      let best=l;for(let m=len/s;m>0;m-=.25){const x=wrap(words,m);if(!x||x.length>l.length)break;best=x}
+      return {s,l:best};
+    }
+  };
+  const full=go(title),short=title.split(/\s*[:(–]\s*|\s+-\s+|\.\s+/)[0];
+  // Nur wenn es sonst winzig würde, entfällt der Untertitel. Passt gar nichts, wird gekürzt.
+  if(full&&full.s>=Math.min(cap,min+1.5))return full;
+  const part=short&&short!=title&&go(short);if(part&&(!full||part.s>full.s+1))return part;if(full)return full;
+  const w=title.trim().split(/\s+/);while(w.length>1){w.pop();const x=go(w.join(' ')+' …');if(x)return x}
+  let c=[...w[0]];while(c.length>1){c.pop();const x=go(c.join('')+'…');if(x)return x}return {s:min,l:['']};
+}
+// Maße und Schriftsatz eines Rückens. Ein Einzelband mit langem Titel darf höher werden, Reihen bleiben gleich hoch.
+function spine(b){
+  const k=skin(b),plain=LK().plain,v=b.series&&roman(b.vol)?26:0,top=plain?212:237,cap=Math.max(13,Math.min(23,k.w*.46)),fit=h=>setType(String(b.title||''),h-(plain?22:50)-v,k.w-5,cap,10.5);
+  let t=fit(k.h);if(!b.series)while(k.h<top&&t.s<Math.min(cap,13)){k.h=Math.min(top,k.h+8);t=fit(k.h)}
+  return {...k,t};
+}
+function fonts(){const Z=LK().pic;document.fonts?.load(`${Z.weight} 20px "${Z.head}"`).then(()=>{wide.clear();draw()}).catch(()=>{})}
 const norm=s=>String(s??'').trim().toLocaleLowerCase('de');
 const byNew=(a,b)=>String(b.done||'').localeCompare(String(a.done||''))||(b.added||0)-(a.added||0);
 const SORT={new:byNew,title:(a,b)=>String(a.title).localeCompare(String(b.title),'de'),author:(a,b)=>String(a.author||'\uffff').localeCompare(String(b.author||'\uffff'),'de'),stars:(a,b)=>num(b)-num(a)||byNew(a,b)};
@@ -39,7 +67,7 @@ function draw(){
     const now=books.filter(b=>st(b)=='reading').length;if(now)$('sum').textContent+=`. Gerade in Arbeit: ${now}`;
     $('gh').textContent=LK().quest+' '+y;$('gb').hidden=!goal;$('gb').firstChild.style.width=(goal?Math.min(100,n/goal*100):0)+'%';
     $('gt').textContent=!goal?'Wie viele Bücher sollen es werden?':n>=goal?`Geschafft! ${n} von ${goal} Büchern gelesen.`:`${n} von ${goal} Büchern gelesen, noch ${goal-n}.`;
-    $('shelf').innerHTML=grouped(read).slice(0,60).map(b=>{const k=skin(b),v=roman(b.vol);return `<button data-id="${esc(b.id)}" aria-label="${esc(b.title)}"${k.w>=48?' class="two"':''} style="background-color:${k.c[0]};color:${k.c[1]};width:${k.w}px;height:${k.h}px"><span>${esc(b.title)}</span>${b.series&&v?`<u>${v}</u>`:''}</button>`}).join('')||'<p>Noch ist das Regal leer. Jedes gelesene Buch bekommt hier seinen Platz.</p>';
+    $('shelf').innerHTML=grouped(read).slice(0,60).map(b=>{const k=spine(b),v=roman(b.vol);return `<button data-id="${esc(b.id)}" aria-label="${esc(b.title)}" style="background-color:${k.c[0]};color:${k.c[1]};width:${k.w}px;height:${k.h}px"><span style="font-size:${k.t.s}px">${k.t.l.map(esc).join('\n')}</span>${b.series&&v?`<u>${v}</u>`:''}</button>`}).join('')||'<p>Noch ist das Regal leer. Jedes gelesene Buch bekommt hier seinen Platz.</p>';
   }
   $('tabs').innerHTML=Object.entries({...NAMES,stats:'Übersicht'}).map(([k,v])=>`<button data-tab="${k}" aria-pressed="${k==tab&&!$('q').value.trim()}">${v}</button>`).join('');
   const q=norm($('q').value),l=books.filter(b=>q?norm([b.title,b.author,b.genre,b.series,b.lent].filter(Boolean).join(' ')).includes(q):st(b)==tab).sort(q&&books.some(b=>norm(b.series)==q)?byVol:SORT[$('sort').value]||byNew);
@@ -194,10 +222,10 @@ async function paint(y){
   // Regal
   const best=[...l].sort((a,b)=>num(b)-num(a)||byNew(a,b))[0],row=grouped(l),base=630;let px=60,left=0;
   for(const b of row){
-    const s=$('ccov').checked&&okId(b.cover)?src(b.cover):'',i=s&&await pics(s),k=skin(b),w=i?150:k.w*1.700,h=i?225:k.h*1.750;
+    const s=$('ccov').checked&&okId(b.cover)?src(b.cover):'',i=s&&await pics(s),k=spine(b),w=i?150:k.w*1.700,h=i?225:k.h*1.750;
     if(px+w>1020){left++;continue}
     if(i){const q=Math.max(w/i.naturalWidth,h/i.naturalHeight),sw=w/q,sh=h/q;x.drawImage(i,(i.naturalWidth-sw)/2,(i.naturalHeight-sh)/2,sw,sh,px,base-h,w,h);x.strokeStyle=Z.edge;x.lineWidth=4;x.strokeRect(px+2,base-h+2,w-4,h-2)}
-    else{x.fillStyle=k.c[0];x.fillRect(px,base-h,w,h);if(LK().plain){x.fillStyle='#ffffff2e';x.fillRect(px,base-h,7,h);x.fillStyle='#0000001f';x.fillRect(px+w-7,base-h,7,h)}else{const g=x.createLinearGradient(px,0,px+w,0);g.addColorStop(0,'#0006');g.addColorStop(.28,'#ffffff26');g.addColorStop(.55,'#fff0');g.addColorStop(1,'#0007');x.fillStyle=g;x.fillRect(px,base-h,w,h);x.fillStyle='#b98d3f';for(const o of [14,22,h-24,h-16])x.fillRect(px,base-h+o,w,4);}x.save();x.translate(px+w/2,base-h+42);x.rotate(Math.PI/2);x.textBaseline='middle';T(b.title,0,0,26,k.c[1],{w:h-84});x.restore()}
+    else{x.fillStyle=k.c[0];x.fillRect(px,base-h,w,h);if(LK().plain){x.fillStyle='#ffffff2e';x.fillRect(px,base-h,7,h);x.fillStyle='#0000001f';x.fillRect(px+w-7,base-h,7,h)}else{const g=x.createLinearGradient(px,0,px+w,0);g.addColorStop(0,'#0006');g.addColorStop(.28,'#ffffff26');g.addColorStop(.55,'#fff0');g.addColorStop(1,'#0007');x.fillStyle=g;x.fillRect(px,base-h,w,h);x.fillStyle='#b98d3f';for(const o of [14,22,h-24,h-16])x.fillRect(px,base-h+o,w,4);}x.save();x.translate(px+w/2,base-h+(LK().plain?22:40));x.rotate(Math.PI/2);x.textBaseline='middle';const t=setType(String(b.title||''),h-(LK().plain?44:80),w-8,Math.min(38,w*.46),18);t.l.forEach((l,j)=>T(l,0,(j-(t.l.length-1)/2)*t.s*1.06,t.s,k.c[1]));x.restore()}
     px+=w+6;
   }
   x.fillStyle=Z.board;x.fillRect(0,base,W,34);x.fillStyle=Z.edge;x.fillRect(0,base,W,5);
@@ -624,11 +652,11 @@ function dress(){
   const L=LK();$('askt').textContent=L.ask;$('oh').textContent=L.draw;$('ch').textContent=L.chron;
   $('looks').lastElementChild.innerHTML=Object.entries(LOOKS).map(([k,x])=>`<button data-look="${k}" aria-pressed="${k==look}">${swatch(x)}${x.name}</button>`).join('');
 }
-$('looks').onclick=e=>{const k=e.target.closest('[data-look]')?.dataset.look;if(!k||k==look)return;const y=$('looks').getBoundingClientRect().top;look=k;keep('look',k);wear();dress();draw();scrollBy(0,$('looks').getBoundingClientRect().top-y);$('looks').querySelector('[aria-pressed=true]').focus({preventScroll:true})};
+$('looks').onclick=e=>{const k=e.target.closest('[data-look]')?.dataset.look;if(!k||k==look)return;const y=$('looks').getBoundingClientRect().top;look=k;keep('look',k);wear();dress();draw();fonts();scrollBy(0,$('looks').getBoundingClientRect().top-y);$('looks').querySelector('[aria-pressed=true]').focus({preventScroll:true})};
 dress();
 if(NAMES[keep('tab')]||keep('tab')=='stats')tab=keep('tab');
 if(SORT[keep('sort')])$('sort').value=keep('sort');
-draw();stars();
+draw();stars();fonts();
 (async()=>{
   try{
     await store.load();

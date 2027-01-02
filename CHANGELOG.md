@@ -2,6 +2,9 @@
 
 Die Nummer besteht aus drei Teilen: große Umbauten, neue Funktionen, Fehlerbehebungen.
 
+## 1.2.1 (02.01.2027)
+- Lange Titel stehen mehrzeilig und in passender Schriftgröße auf dem Buchrücken, statt abgeschnitten zu werden
+
 ## 1.2.0 (02.01.2027)
 - Die App zeigt ihre Version, prüft auf Updates und lädt sie auf Knopfdruck
 - Neue Fassungen werden erst aktiv, wenn alle Dateien vollständig geladen sind
