@@ -1,7 +1,7 @@
 'use strict';
 {
 // Version dieser Fassung. Bei jedem Release auch in version.json und sw.js erhöhen.
-const VERSION='1.2.1',STAND='2027-01-02';
+const VERSION='1.3.0',STAND='2027-01-02';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const NAMES={read:'Gelesen',reading:'Lese ich',want:'Wunschliste'};
 const GENRES=['Belletristik','Biografie','Comic und Manga','Dystopie','Erotik','Fantasy','Historischer Roman','Horror','Humor','Jugendbuch','Kinderbuch','Klassiker','Krimi','Kurzgeschichten','Liebesroman','Lyrik','New Adult','Ratgeber','Reise','Romantasy','Sachbuch','Science-Fiction','Thriller','True Crime','Sonstiges'];
@@ -71,7 +71,7 @@ function draw(){
   }
   $('tabs').innerHTML=Object.entries({...NAMES,stats:'Übersicht'}).map(([k,v])=>`<button data-tab="${k}" aria-pressed="${k==tab&&!$('q').value.trim()}">${v}</button>`).join('');
   const q=norm($('q').value),l=books.filter(b=>q?norm([b.title,b.author,b.genre,b.series,b.lent].filter(Boolean).join(' ')).includes(q):st(b)==tab).sort(q&&books.some(b=>norm(b.series)==q)?byVol:SORT[$('sort').value]||byNew);
-  const over=tab=='stats'&&!q;$('looks').hidden=$('nsec').hidden=!over;$('stats').hidden=!over;$('gf').hidden=!over||!goals;$('tools').hidden=$('list').hidden=over;$('ask').hidden=over||!!q||tab!='want'||!omens().length;if(over){stats(read);$('empty').hidden=true;return}
+  const over=tab=='stats'&&!q;$('looks').hidden=!over;$('stats').hidden=!over;$('gf').hidden=!over||!goals;$('tools').hidden=$('list').hidden=over;$('ask').hidden=over||!!q||tab!='want'||!omens().length;if(over){stats(read);$('empty').hidden=true;return}
   $('count').textContent=loaded?`${l.length} ${l.length==1?'Buch':'Bücher'}${q?' gefunden':''}`:'';
   $('list').innerHTML=l.map(b=>{const s=st(b),r=num(b),p=s=='reading'?pc(+b.page||0,+b.pages||0):null,c=skin(b).c,bits=[b.author,b.series?b.series+(b.vol?', Band '+de(b.vol):''):'',b.genre,q?NAMES[s]:'',s=='read'?nice(b.done):''].filter(Boolean).map(esc).join(' · ');
     return `<li><button class="open" data-id="${esc(b.id)}"><i style="background-color:${c[0]};color:${c[1]}">${img(b)||esc([...String(b.title)][0]||'')}</i><span><b>${esc(b.title)}</b><small>${bits}</small>${s=='read'&&r?`<em aria-label="${r} von 5 Sternen">${'★'.repeat(r)+'☆'.repeat(5-r)}</em>`:''}${p==null?'':`<span class="prog"><u style="width:${p}%"></u></span><small>${p} %, Seite ${+b.page||0} von ${+b.pages}</small>`}${s=='reading'&&paceText(b)?`<small>${paceText(b)}</small>`:''}${b.lent?`<small class="lent">Verliehen an ${esc(b.lent)}${nice(b.lentOn)?' seit '+nice(b.lentOn):''}</small>`:''}</span></button>${s=='read'?(b.lent?`<button class="ghost" data-back="${esc(b.id)}">Zurück</button>`:''):`<button class="ghost" data-next="${esc(b.id)}">${s=='want'?'Anfangen':'Seite'}</button>`}</li>`}).join('');
@@ -640,11 +640,13 @@ $('copy').onclick=async()=>{
 };
 // --- Vorname und Begrüßung, nur auf diesem Gerät
 function greet(){
-  const n=(keep('name')||'').trim(),h=new Date().getHours();$('hi').hidden=!n;
+  const n=(keep('name')||'').trim(),h=new Date().getHours();$('hi').hidden=!n;$('ttl').textContent=n?'Dein Bücherregal':'Mein Bücherregal';
   $('hi').textContent=n?(h<5?`Noch wach, ${n}?`:h<11?`Guten Morgen, ${n}!`:h<18?`Hallo, ${n}!`:`Guten Abend, ${n}!`):'';
 }
-$('name').value=keep('name')||'';greet();
-$('nform').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();keep('name',n);$('name').value=n;$('name').blur();greet();toast(n?`Schön, dass du da bist, ${n}!`:'Begrüßung ausgeschaltet')};
+greet();
+$('pen').onclick=()=>{$('name').value=keep('name')||'';$('ndlg').showModal();$('name').focus()};
+$('nno').onclick=()=>$('ndlg').close();
+$('nform').onsubmit=e=>{e.preventDefault();const n=$('name').value.trim();keep('name',n);$('ndlg').close();greet();if(!n)toast('Begrüßung ausgeschaltet')};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)greet()});
 // --- Aussehen
 const swatch=L=>{const c=L.col,wood=L.pic.board;return `<svg viewBox="0 0 100 74" aria-hidden="true"><path fill="${L.pic.bg}" d="M0 0h100v74H0z"/><path fill="${L.pic.wall}" d="M0 0h100v50H0z"/>${L.plain?'':'<circle cx="78" cy="15" r="8" fill="#eebf6c"/><path fill="#2f3b47" d="M36 50l18-18 12 9 14-15 20 24z"/>'}${[[8,30,1],[20,36,2],[33,27,5],[45,33,0]].map(([x,h,i])=>`<path fill="${c[i][0]}" d="M${x} ${50-h}h10v${h}H${x}z"/>${L.plain?'':`<path fill="#d9a94e" d="M${x} ${54-h}h10v2H${x}zM${x} 44h10v2H${x}z"/>`}`).join('')}<path fill="${wood}" d="M0 50h100v5H0z"/><path fill="${L.pic.num}" d="M8 61h34v6H8z"/></svg>`};
