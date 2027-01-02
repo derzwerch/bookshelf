@@ -49,7 +49,6 @@ li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
 li .open{flex:1;display:flex;gap:14px;align-items:center;text-align:start;padding:13px 0}
 li i{flex:none;width:50px;height:74px;border-radius:4px;overflow:hidden;display:grid;place-items:center;font:var(--hw) 25px/1 var(--head);box-shadow:inset 4px 0 #ffffff2e}
 img{display:block;width:100%;height:100%;object-fit:cover}
-#shelf .cov{padding:0;width:112px;height:168px;display:block;background:#f6e3d0;box-shadow:none}
 li .open>span{flex:1}
 .prog{display:block;height:8px;border-radius:4px;background:var(--line);margin:7px 0 3px;overflow:hidden}.prog u{display:block;height:100%;background:var(--hot)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
@@ -69,7 +68,6 @@ header{position:relative;background:#0d1a2b;overflow:hidden}.scene{position:abso
 h1{font-size:38px;color:#ffe3a3;text-shadow:0 2px 0 #0008}#sum{color:#f2e4c4;text-shadow:0 1px 3px #000c}
 #shelf{height:262px}#shelf p{align-self:end;margin-bottom:26px;padding:10px 16px;border-radius:8px;background:#0b1420d9;border:1px solid var(--gold);color:#f6e6c2}
 #shelf button{border-radius:5px 5px 0 0;padding:24px 0;font-size:16px;text-shadow:0 1px 0 #0009;background-image:linear-gradient(90deg,#0006,#ffffff26 28%,#fff0 55%,#0007),linear-gradient(#b98d3f,#b98d3f),linear-gradient(#b98d3f,#b98d3f),linear-gradient(#b98d3f,#b98d3f),linear-gradient(#b98d3f,#b98d3f);background-size:100% 100%,100% 2px,100% 4px,100% 4px,100% 2px;background-position:0 0,0 10px,0 15px,0 calc(100% - 15px),0 calc(100% - 10px);background-repeat:no-repeat;box-shadow:none}
-#shelf .cov{background:#3a2414;border:2px solid var(--gold);border-bottom:0;padding:0}
 .board{height:26px;border:0;border-top:3px solid #e6bd6a;background:repeating-linear-gradient(90deg,#0000 0 21px,#d9a94e 21px 23px,#0000 23px 44px),linear-gradient(#6d4423,#3b2210);box-shadow:inset 0 -4px #20120a}
 body{background:radial-gradient(120% 60% at 50% 40%,#0000 55%,light-dark(#b98b4a3d,#0006)) fixed,var(--bg)}
 .main{border:1px solid var(--gold);box-shadow:inset 0 0 0 3px var(--hot),inset 0 0 0 4px #e8c27a80;border-radius:8px}
@@ -126,6 +124,12 @@ fieldset{border:0;margin:0;padding:0}
 #toast{width:calc(100% - 32px);border:0;position:fixed;inset:auto 16px calc(20px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;min-height:54px;z-index:5}
 #toast button{font-weight:700;text-decoration:underline}
 @media(max-width:600px){dialog{margin:auto 0 0;border-radius:16px 16px 0 0;border-width:2px 0 0}}
+/* Dicke Bücher: Titel zweizeilig; Cover-Ansicht */
+#shelf .two{font-size:19px;line-height:1.1}#shelf .two span{white-space:normal;max-width:2.2em}.plain #shelf .two{font-size:17px;line-height:1.1}
+#bdlg .pad{justify-items:center;text-align:center}#bdlg .acts{width:100%}#bdlg .acts button{flex:1}#bdlg h2,#binfo{overflow-wrap:anywhere;max-width:100%}#binfo,#bhint{color:var(--soft)}#bstar{color:var(--star);font-size:24px;line-height:1;letter-spacing:2px}
+#bstage{perspective:900px;padding:6px 0 10px}#bcov{width:fit-content;max-width:100%;border-radius:3px 8px 8px 3px;overflow:hidden;box-shadow:0 10px 24px #0007;transform-origin:0 50%}#bcov img{width:auto;height:auto;max-width:270px;max-height:50vh;max-height:50dvh}
+#bcov.bare{width:min(220px,33dvh);aspect-ratio:2/3;padding:26px 18px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset 8px 0 #0003,inset 0 0 0 3px #d9a94e,0 10px 24px #0007}#bcov b{font:var(--hw) 25px/1.15 var(--head);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}.plain #bcov.bare{box-shadow:inset 8px 0 #ffffff2e,0 10px 24px #0005}
+#bdlg[open] #bcov{animation:turn .5s cubic-bezier(.2,.7,.3,1)}@keyframes turn{from{transform:rotateY(82deg)}}@media(prefers-reduced-motion:reduce){#bdlg[open] #bcov{animation:none}}
 /* Neutrale Designs: Beere und Blau */
 .plain{--hw:400;--head:"Young Serif",Georgia,serif;--text:Figtree,system-ui,sans-serif;--gold:var(--line);--md:light-dark(var(--wall),var(--hot))}
 .plain[data-look=beere]{--bg:light-dark(#fff,#1d0f1a);--ink:light-dark(#2c1226,#fbeaf0);--soft:light-dark(#755a6e,#c5a6ba);--line:light-dark(#e6d3dd,#4a2f43);--field:light-dark(#fbf2f5,#2b1826);--wall:light-dark(#4a1a3e,#351230);--hot:light-dark(#c62f4a,#ff8296);--onhot:light-dark(#fff,#2c0a16);--star:light-dark(#b56a00,#ffbe55);--pale:#f0d3e2;--wood:#e2a06a;--wood2:#b87543}
@@ -133,7 +137,7 @@ fieldset{border:0;margin:0;padding:0}
 .plain body{background:var(--bg);font-size:16px}.plain .scene,.plain .f,html:not(.plain) .n{display:none}
 .plain header{background:var(--wall)}.plain h1{font-size:34px;color:#fff;text-shadow:none}.plain #sum{color:var(--pale);text-shadow:none}
 .plain #shelf{height:232px}.plain #shelf p{align-self:center;margin:auto;padding:0;border:0;background:none;color:var(--pale)}
-.plain #shelf button{padding:12px 0;font-size:14px;text-shadow:none;background-image:none;box-shadow:inset 4px 0 #ffffff2e,inset -4px 0 #0000001f}.plain #shelf .cov{padding:0;border:0;background:var(--wood);box-shadow:none}
+.plain #shelf button{padding:12px 0;font-size:14px;text-shadow:none;background-image:none;box-shadow:inset 4px 0 #ffffff2e,inset -4px 0 #0000001f}
 .plain .board{height:19px;background:var(--wood);border:0;border-bottom:5px solid var(--wood2);box-shadow:none}
 .plain .main{border:0;box-shadow:none}.plain button,.plain input,.plain select,.plain textarea,.plain #safe label,.plain .pic label,.plain .fold,.plain details,.plain .rank{border-radius:12px}.plain #shelf button{border-radius:4px 4px 0 0}
 .plain #tabs{border-bottom-width:1px}.plain #tabs button{font:600 clamp(14px,3.9vw,16px)/1 var(--text);border-radius:0}.plain #tabs [aria-pressed=true]{color:var(--ink)}.plain #tabs [aria-pressed=true]::after{left:0;right:0;bottom:-1px;width:auto;height:3px;margin:0;border:0;transform:none}
@@ -200,6 +204,7 @@ fieldset{border:0;margin:0;padding:0}
 <label>Notiz<textarea id="note" rows="3" maxlength="2000"></textarea></label>
 <div class="acts"><button class="main">Speichern</button><button type="button" id="cancel" class="ghost">Abbrechen</button><button type="button" id="del" class="ghost">Löschen</button></div>
 </form></dialog>
+<dialog id="bdlg" aria-labelledby="bh"><div class="pad"><div id="bstage"><div id="bcov"></div></div><h2 id="bh"></h2><p id="binfo"></p><p id="bstar" role="img"></p><p id="bhint" class="hint">Trag die Seitenzahl ein, dann wird der Buchrücken passend dick.</p><div class="acts"><button id="bno" class="main">Schließen</button><button id="bedit" class="ghost"></button></div></div></dialog>
 <dialog id="pdlg" aria-labelledby="ph"><form id="pform" autocomplete="off">
 <h2 id="ph"></h2><p id="pct"></p><p id="ptempo" class="hint" role="status"></p>
 <div class="two"><label>Aktuelle Seite<input id="ppage" type="number" inputmode="numeric" min="0" max="99999" required></label><label>Seiten insgesamt<input id="ptotal" type="number" inputmode="numeric" min="1" max="99999" required></label></div>
