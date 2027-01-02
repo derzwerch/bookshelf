@@ -44,14 +44,16 @@ Umschalten kannst du jederzeit in der Übersicht unter „Aussehen“. Alle drei
 2. Tippe auf „Teilen“ und dann auf „Zum Home-Bildschirm“.
 3. Starte die App über das neue Symbol und trag **erst dort** deine Bücher ein. Die installierte App hat einen eigenen Speicher, getrennt von Safari.
 
-Danach funktioniert das Regal auch ohne Internet. Nur die Buchsuche braucht eine Verbindung.
+Danach funktioniert das Regal auch ohne Internet. Nur die Buchsuche und Updates brauchen eine Verbindung.
+
+Ganz unten in der App steht unter „Version“, ob du die aktuelle Fassung hast. Was sich geändert hat, steht in [CHANGELOG.md](CHANGELOG.md).
 
 ## Deine Daten
 
-- Bücher, Notizen und selbst fotografierte Cover speichert die App nur auf deinem Gerät. Es gibt keine Werbung, keine Statistik und keinen eigenen Server.
+- Bücher, Notizen, dein Vorname und selbst fotografierte Cover speichert die App nur auf deinem Gerät. Es gibt keine Werbung, keine Statistik und keinen eigenen Server.
 - Bei der Buchsuche gehen Titel, Autor oder ISBN samt IP-Adresse an die Deutsche Nationalbibliothek und Open Library.
 - Cover kommen von Open Library (Internet Archive). Lässt sich ein Cover nicht speichern, wird es verlinkt und bei Bedarf neu geladen. Auch dabei wird deine IP-Adresse übertragen.
-- GitHub liefert die App aus und protokolliert dabei laut eigener Angabe IP-Adressen.
+- GitHub liefert die App aus, beantwortet beim Öffnen die Frage nach Updates und protokolliert dabei laut eigener Angabe IP-Adressen.
 - Sicherungsdateien sind nicht verschlüsselt. Sie enthalten auch Notizen und die Namen von Personen, denen du Bücher geliehen hast.
 - Löschst du die App oder verlierst du das Gerät, sind die Bücher weg. Exportiere deshalb ab und zu eine Sicherung und importiere sie auf dem neuen Gerät.
 
@@ -80,7 +82,10 @@ Sicherungsdateien (`Buecherregal-*.json`) enthalten deine Leseliste und gehören
 | `store.js` | Speicher auf dem Gerät |
 | `lookup.js` | Suche in den Buchdatenbanken |
 | `sw.js` | Betrieb ohne Internet |
+| `version.json` | Aktuelle Versionsnummer für die Update-Prüfung |
 | `zxing.min.js` | Strichcode lesen |
+
+Für ein neues Release die Nummer in `app.js`, `version.json` und `sw.js` erhöhen und die Änderung in `CHANGELOG.md` eintragen.
 
 </details>
 
