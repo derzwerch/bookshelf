@@ -1,5 +1,5 @@
 // Macht die App offline nutzbar. Jede Version hat ihren eigenen Cache: Erst wenn alle Dateien geladen sind, löst sie die alte ab.
-const V='1.2.0',C='buecherregal-'+V,FILES=['./','index.html','look.js','app.js','store.js','lookup.js','zxing.min.js','manifest.webmanifest','almendra.woff2','alegreya.woff2','youngserif.woff2','figtree.woff2','icon-180.png','icon-192.png','icon-512.png'];
+const V='1.3.0',C='buecherregal-'+V,FILES=['./','index.html','look.js','app.js','store.js','lookup.js','zxing.min.js','manifest.webmanifest','almendra.woff2','alegreya.woff2','youngserif.woff2','figtree.woff2','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const got=await Promise.all(FILES.map(async f=>{const r=await fetch(f,{cache:'reload'});if(!r.ok)throw Error(f);return [f,r]}));
   // Liefert der Server noch das alte Programm aus, abbrechen und später neu versuchen.
