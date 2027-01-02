@@ -1,7 +1,7 @@
 'use strict';
 {
 // Version dieser Fassung. Bei jedem Release auch in version.json und sw.js erhöhen.
-const VERSION='1.3.0',STAND='2027-01-02';
+const VERSION='1.4.0',STAND='2027-01-02';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const NAMES={read:'Gelesen',reading:'Lese ich',want:'Wunschliste'};
 const GENRES=['Belletristik','Biografie','Comic und Manga','Dystopie','Erotik','Fantasy','Historischer Roman','Horror','Humor','Jugendbuch','Kinderbuch','Klassiker','Krimi','Kurzgeschichten','Liebesroman','Lyrik','New Adult','Ratgeber','Reise','Romantasy','Sachbuch','Science-Fiction','Thriller','True Crime','Sonstiges'];
@@ -676,11 +676,25 @@ draw();stars();fonts();
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
 $('inst').hidden=!ios||navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
-// --- Version: vergleicht die laufende Fassung mit der veröffentlichten
-$('ver').textContent=`Version ${VERSION} vom ${nice(STAND)}`;
+// --- Patch Notes aus CHANGELOG.md, immer frisch aus dem Netz, damit auch eine noch nicht geladene Version drinsteht
+let latest='';
 const newer=(a,b)=>{const x=a.split('.'),y=b.split('.');for(let i=0;i<3;i++)if(+x[i]!=+y[i])return +x[i]>+y[i];return false};
 const fresh=async u=>{const r=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error(r.status);return r};
-let latest='',vbusy=false;
+function notes(md){
+  return md.split(/^## /m).slice(1).map(p=>{const [h,...l]=p.split('\n'),m=h.match(/^(\d+\.\d+\.\d+)\s*(?:\((.+?)\))?/);return m&&{v:m[1],d:m[2]||'',l:l.filter(x=>x.startsWith('- ')).map(x=>x.slice(2).trim())}}).filter(Boolean);
+}
+async function patch(){
+  $('pgo').hidden=!latest;$('plist').innerHTML='<p role="status">Wird geladen …</p>';$('patch').showModal();
+  try{
+    const l=notes(await (await fresh('CHANGELOG.md')).text());if(!l.length)throw Error('leer');
+    $('plist').innerHTML=l.map(x=>{const tag=newer(x.v,VERSION)?'Neu':x.v==VERSION?'Deine Version':'';return `<section${tag=='Neu'?' class="new"':''}><h3>Version ${esc(x.v)}${tag?`<em>${tag}</em>`:''}</h3><small>${esc(x.d)}</small><ul>${x.l.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></section>`}).join('');
+  }catch{$('plist').innerHTML='<p role="status">Die Patch Notes lassen sich gerade nicht laden. Bist du online?</p>'}
+}
+$('vnotes').onclick=patch;$('pno').onclick=()=>$('patch').close();
+$('patch').onclick=e=>{if(e.target==$('patch'))$('patch').close()};
+// --- Version: vergleicht die laufende Fassung mit der veröffentlichten
+$('ver').textContent=`Version ${VERSION} vom ${nice(STAND)}`;
+let vbusy=false;
 async function check(){
   if(vbusy)return;vbusy=true;$('vgo').disabled=true;$('vst').textContent='Wird geprüft …';
   try{
@@ -688,7 +702,7 @@ async function check(){
     latest=newer(v,VERSION)?v:'';
     $('vst').textContent=latest?`Version ${latest} ist verfügbar.`:'Du hast die aktuelle Version.';
   }catch{latest='';$('vst').textContent='Gerade nicht prüfbar. Bist du online?'}
-  $('vgo').textContent=latest?'Jetzt aktualisieren':'Erneut prüfen';$('vgo').className=latest?'main':'ghost';$('vgo').disabled=false;vbusy=false;
+  $('vgo').textContent=latest?'Jetzt aktualisieren':'Erneut prüfen';$('vgo').className=latest?'main':'ghost';$('vnotes').textContent=latest?'Neu in '+latest:'Patch Notes';$('vgo').disabled=false;vbusy=false;
 }
 // Der Helfer (sw.js) lädt die neue Fassung vollständig, erst dann wird umgeschaltet. Bücher liegen in der Datenbank und bleiben unberührt.
 async function update(){
@@ -702,6 +716,7 @@ async function update(){
   }catch{$('vst').textContent='Das Update hat nicht geklappt. Bitte mit Internet noch einmal versuchen.'}
   vbusy=false;$('vgo').disabled=false;
 }
+$('pgo').onclick=()=>{$('patch').close();update()};
 $('vgo').onclick=()=>latest?update():check();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!latest)check()});
 check();

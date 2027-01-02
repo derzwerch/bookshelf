@@ -2,6 +2,9 @@
 
 Die Nummer besteht aus drei Teilen: große Umbauten, neue Funktionen, Fehlerbehebungen.
 
+## 1.4.0 (02.01.2027)
+- Patch Notes: Im Bereich „Version“ steht jetzt, was sich in jeder Fassung geändert hat, auch vor dem Aktualisieren
+
 ## 1.3.0 (02.01.2027)
 - Der Vorname für die Begrüßung steckt jetzt hinter dem Stift neben der Überschrift
 - Mit Vornamen heißt es „Dein Bücherregal“
