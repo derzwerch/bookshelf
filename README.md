@@ -30,6 +30,7 @@ Umschalten kannst du jederzeit in der Übersicht unter „Aussehen“. Alle drei
 - Fortschritt in Prozent, Seiten pro Tag und das voraussichtliche Ende
 - Reihen mit gelesenen Bänden und dem nächsten Band
 - Verliehene Bücher mit Name und Datum
+- Ein Regal aus Buchrücken: je mehr Seiten, desto dicker, und ein Tipp darauf zeigt das Cover
 
 **Abenteuer**
 - Zehn Ränge von der Novizin bis zur Legende der Bibliothek

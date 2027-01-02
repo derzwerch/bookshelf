@@ -19,8 +19,10 @@ const okCover=c=>okId(c)||okUrl(c);
 const src=c=>okId(c)?store.mem.covers.get(c)||'':okUrl(c);
 const img=b=>src(b.cover)?`<img src="${esc(src(b.cover))}" alt="" referrerpolicy="no-referrer">`:'';
 // Lädt ein Cover nicht (offline, gelöscht), steht dort der Anfangsbuchstabe oder der Titel.
-addEventListener('error',e=>{const i=e.target;if(i?.tagName!='IMG')return;const p=i.parentElement,b=i.closest('[data-id]');i.remove();if(p&&b)p.textContent=p.matches('.cov')?find(b.dataset.id)?.title||'':[...(find(b.dataset.id)?.title||'')][0]||''},true);
-const skin=b=>{const own=hash(b.id),h=b.series?hash(norm(b.series)):own;return {c:LK().col[h%7],w:34+own%5*4,h:176+(h>>>4)%6*9}};
+addEventListener('error',e=>{const i=e.target;if(i?.tagName!='IMG')return;const p=i.parentElement,b=i.closest('[data-id]');i.remove();if(p&&b)p.id=='bcov'?face(find(b.dataset.id),true):p.textContent=[...(find(b.dataset.id)?.title||'')][0]||''},true);
+// Dicke des Buchrückens nach Seitenzahl, ohne Angabe mittel. Die Höhe ist pro Buch zufällig, aber fest; Bände einer Reihe sind gleich hoch.
+const thick=p=>p>0?Math.round(Math.max(24,Math.min(92,12+p*.07))):34;
+const skin=b=>{const h=hash(b.series?norm(b.series):b.id);return {c:LK().col[h%7],w:thick(+b.pages||0),h:Math.round((150+(Math.imul(h,2654435761)>>>8)%13*5.2)*(LK().plain?1:1.12))}};
 const norm=s=>String(s??'').trim().toLocaleLowerCase('de');
 const byNew=(a,b)=>String(b.done||'').localeCompare(String(a.done||''))||(b.added||0)-(a.added||0);
 const SORT={new:byNew,title:(a,b)=>String(a.title).localeCompare(String(b.title),'de'),author:(a,b)=>String(a.author||'\uffff').localeCompare(String(b.author||'\uffff'),'de'),stars:(a,b)=>num(b)-num(a)||byNew(a,b)};
@@ -35,7 +37,7 @@ function draw(){
     const now=books.filter(b=>st(b)=='reading').length;if(now)$('sum').textContent+=`. Gerade in Arbeit: ${now}`;
     $('gh').textContent=LK().quest+' '+y;$('gb').hidden=!goal;$('gb').firstChild.style.width=(goal?Math.min(100,n/goal*100):0)+'%';
     $('gt').textContent=!goal?'Wie viele Bücher sollen es werden?':n>=goal?`Geschafft! ${n} von ${goal} Büchern gelesen.`:`${n} von ${goal} Büchern gelesen, noch ${goal-n}.`;
-    $('shelf').innerHTML=grouped(read).slice(0,60).map(b=>{const k=skin(b),v=roman(b.vol);if(img(b))return `<button class="cov" data-id="${esc(b.id)}" aria-label="${esc(b.title)}">${img(b)}</button>`;return `<button data-id="${esc(b.id)}" aria-label="${esc(b.title)}" style="background-color:${k.c[0]};color:${k.c[1]};width:${k.w}px;height:${k.h}px"><span>${esc(b.title)}</span>${b.series&&v?`<u>${v}</u>`:''}</button>`}).join('')||'<p>Noch ist das Regal leer. Jedes gelesene Buch bekommt hier seinen Platz.</p>';
+    $('shelf').innerHTML=grouped(read).slice(0,60).map(b=>{const k=skin(b),v=roman(b.vol);return `<button data-id="${esc(b.id)}" aria-label="${esc(b.title)}"${k.w>=48?' class="two"':''} style="background-color:${k.c[0]};color:${k.c[1]};width:${k.w}px;height:${k.h}px"><span>${esc(b.title)}</span>${b.series&&v?`<u>${v}</u>`:''}</button>`}).join('')||'<p>Noch ist das Regal leer. Jedes gelesene Buch bekommt hier seinen Platz.</p>';
   }
   $('tabs').innerHTML=Object.entries({...NAMES,stats:'Übersicht'}).map(([k,v])=>`<button data-tab="${k}" aria-pressed="${k==tab&&!$('q').value.trim()}">${v}</button>`).join('');
   const q=norm($('q').value),l=books.filter(b=>q?norm([b.title,b.author,b.genre,b.series,b.lent].filter(Boolean).join(' ')).includes(q):st(b)==tab).sort(q&&books.some(b=>norm(b.series)==q)?byVol:SORT[$('sort').value]||byNew);
@@ -190,7 +192,7 @@ async function paint(y){
   // Regal
   const best=[...l].sort((a,b)=>num(b)-num(a)||byNew(a,b))[0],row=grouped(l),base=630;let px=60,left=0;
   for(const b of row){
-    const s=$('ccov').checked&&okId(b.cover)?src(b.cover):'',i=s&&await pics(s),k=skin(b),w=i?150:k.w*1.700,h=i?225:k.h*1.450;
+    const s=$('ccov').checked&&okId(b.cover)?src(b.cover):'',i=s&&await pics(s),k=skin(b),w=i?150:k.w*1.700,h=i?225:k.h*1.750;
     if(px+w>1020){left++;continue}
     if(i){const q=Math.max(w/i.naturalWidth,h/i.naturalHeight),sw=w/q,sh=h/q;x.drawImage(i,(i.naturalWidth-sw)/2,(i.naturalHeight-sh)/2,sw,sh,px,base-h,w,h);x.strokeStyle=Z.edge;x.lineWidth=4;x.strokeRect(px+2,base-h+2,w-4,h-2)}
     else{x.fillStyle=k.c[0];x.fillRect(px,base-h,w,h);if(LK().plain){x.fillStyle='#ffffff2e';x.fillRect(px,base-h,7,h);x.fillStyle='#0000001f';x.fillRect(px+w-7,base-h,7,h)}else{const g=x.createLinearGradient(px,0,px+w,0);g.addColorStop(0,'#0006');g.addColorStop(.28,'#ffffff26');g.addColorStop(.55,'#fff0');g.addColorStop(1,'#0007');x.fillStyle=g;x.fillRect(px,base-h,w,h);x.fillStyle='#b98d3f';for(const o of [14,22,h-24,h-16])x.fillRect(px,base-h+o,w,4);}x.save();x.translate(px+w/2,base-h+42);x.rotate(Math.PI/2);x.textBaseline='middle';T(b.title,0,0,26,k.c[1],{w:h-84});x.restore()}
@@ -275,7 +277,21 @@ function open(b,draft){
 const find=id=>books.find(b=>b.id==id);
 const strip=({id,...r})=>r;
 const pick=e=>{const b=e.target.closest('[data-id]');if(b&&find(b.dataset.id))open(find(b.dataset.id))};
-$('shelf').onclick=pick;
+// --- Cover ansehen: Tipp auf einen Buchrücken
+function face(b,broken){
+  if(!b)return;const c=$('bcov'),k=skin(b).c,i=broken?'':img(b);c.dataset.id=b.id;c.className=i?'':'bare';c.style.cssText=i?'':`background-color:${k[0]};color:${k[1]}`;
+  c.innerHTML=i||`<b>${esc(b.title)}</b><span>${esc(b.author)}</span>`;if(i)c.firstChild.alt='Cover von '+b.title;$('bedit').textContent=b.cover?'Bearbeiten':'Cover hinzufügen';
+}
+function show(b){
+  face(b);$('bh').textContent=b.title;const r=num(b);
+  $('binfo').textContent=[b.author,b.series?b.series+(b.vol?', Band '+de(b.vol):''):'',+b.pages?de(+b.pages)+' Seiten':'',nice(b.done)?'gelesen am '+nice(b.done):''].filter(Boolean).join(' · ');
+  $('bstar').hidden=!r;$('bstar').textContent='★'.repeat(r)+'☆'.repeat(5-r);$('bstar').setAttribute('aria-label',r+' von 5 Sternen');
+  $('bhint').hidden=+b.pages>0;$('bdlg').showModal();
+}
+$('bno').onclick=()=>$('bdlg').close();
+$('bdlg').onclick=e=>{if(e.target==$('bdlg'))$('bdlg').close()};
+$('bedit').onclick=()=>{const b=find($('bcov').dataset.id);$('bdlg').close();if(b)open(b)};
+$('shelf').onclick=e=>{const b=find(e.target.closest('[data-id]')?.dataset.id);if(b)show(b)};
 $('list').onclick=e=>{
   const k=e.target.closest('[data-back]'),lb=k&&find(k.dataset.back);
   if(lb){const old=strip(lb);return save(()=>col.doc(lb.id).update({lent:'',lentOn:''}),'Wieder da!',()=>save(()=>col.doc(lb.id).set(old)))}

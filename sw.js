@@ -1,5 +1,5 @@
 // Macht die App offline nutzbar. Neue Fassungen werden im Hintergrund geladen und gelten ab dem nächsten Öffnen.
-const C='buecherregal-10',FILES=['./','index.html','look.js','app.js','store.js','lookup.js','zxing.min.js','manifest.webmanifest','almendra.woff2','alegreya.woff2','youngserif.woff2','figtree.woff2','icon-180.png','icon-192.png','icon-512.png'];
+const C='buecherregal-11',FILES=['./','index.html','look.js','app.js','store.js','lookup.js','zxing.min.js','manifest.webmanifest','almendra.woff2','alegreya.woff2','youngserif.woff2','figtree.woff2','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('buecherregal-')&&x!=C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
