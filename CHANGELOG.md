@@ -2,6 +2,11 @@
 
 Die Nummer besteht aus drei Teilen: große Umbauten, neue Funktionen, Fehlerbehebungen.
 
+## 1.7.0 (02.01.2027)
+- Neues Design „Palastapotheke“: ein Palast in der Abenddämmerung, davor eine Kräuterkundige mit ihrer Katze
+- Laternen schaukeln, Blütenblätter fallen, und der Mörser dampft
+- Mit eigener Pinselschrift, eigenen Rängen, Abzeichen-Namen und der Arzneikammer als Zufallsbuch
+
 ## 1.6.1 (02.01.2027)
 - Auf dem Bild zum Teilen sind Drache, Fee, Bäume und Pilze wieder vollständig zu sehen
 

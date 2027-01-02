@@ -1,7 +1,7 @@
 'use strict';
 {
 // Version dieser Fassung. Bei jedem Release auch in version.json und sw.js erhöhen.
-const VERSION='1.6.1',STAND='2027-01-02';
+const VERSION='1.7.0',STAND='2027-01-02';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const NAMES={read:'Gelesen',reading:'Lese ich',want:'Wunschliste'};
 const GENRES=['Belletristik','Biografie','Comic und Manga','Dystopie','Erotik','Fantasy','Historischer Roman','Horror','Humor','Jugendbuch','Kinderbuch','Klassiker','Krimi','Kurzgeschichten','Liebesroman','Lyrik','New Adult','Ratgeber','Reise','Romantasy','Sachbuch','Science-Fiction','Thriller','True Crime','Sonstiges'];
@@ -219,7 +219,7 @@ async function paint(y){
   }
   const fit=(t,w)=>{if(x.measureText(t).width<=w)return t;const a=[...t];while(a.length&&x.measureText(a.join('')+'…').width>w)a.pop();return a.join('').trimEnd()+'…'};
   const T=(t,px,py,size,col,o={})=>{x.font=`${o.b?500:Z.weight} ${size}px "${o.b?Z.text:Z.head}", Georgia, serif`;x.fillStyle=col;x.textAlign=o.a||'left';x.fillText(o.w?fit(t,o.w):t,px,py)};
-  if(!LK().plain){x.shadowColor='#000b';x.shadowBlur=10}T(LK().chron+' '+y,60,112,84,Z.title,{w:960});x.shadowBlur=0;
+  if(!LK().plain){x.shadowColor='#000b';x.shadowBlur=10}T(LK().chron+' '+y,60,112,Z.size||84,Z.title,{w:960});x.shadowBlur=0;
   // Regal
   const best=[...l].sort((a,b)=>num(b)-num(a)||byNew(a,b))[0],row=grouped(l),base=630;let px=60,left=0;
   for(const b of row){
