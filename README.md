@@ -59,38 +59,6 @@ Ganz unten in der App steht unter „Version“, ob du die aktuelle Fassung hast
 
 Buchcover sind in der Regel urheberrechtlich geschützt. Die Jahreschronik zeichnet deshalb Buchrücken. Cover lassen sich einschalten, gedacht ist das nur für privates Teilen.
 
-## Selbst betreiben
-
-Die App besteht nur aus statischen Dateien. Es gibt nichts zu installieren und nichts zu bauen.
-
-1. Lade alle Dateien in ein öffentliches GitHub-Repository hoch, ohne Unterordner.
-2. Wähle unter **Settings > Pages** als Quelle „Deploy from a branch“, dann den Branch `main` und den Ordner `/ (root)`.
-3. Trag den Link, der dort erscheint, unter „About“ als Website ein.
-
-Nutze dafür am besten ein GitHub-Konto ohne andere Pages-Projekte: Alle Projekte unter derselben `github.io`-Adresse können auf denselben Browser-Speicher zugreifen.
-
-Sicherungsdateien (`Buecherregal-*.json`) enthalten deine Leseliste und gehören nicht in das Repository.
-
-<details>
-<summary>Welche Datei macht was?</summary>
-
-| Datei | Aufgabe |
-|---|---|
-| `index.html` | Aufbau und Gestaltung |
-| `app.js` | Ablauf der App |
-| `look.js` | Designs: Farben und Wörter |
-| `store.js` | Speicher auf dem Gerät |
-| `lookup.js` | Suche in den Buchdatenbanken |
-| `sw.js` | Betrieb ohne Internet |
-| `CHANGELOG.md` | Patch Notes, die App liest sie direkt |
-| `.nojekyll` | Sorgt dafür, dass GitHub `CHANGELOG.md` unverändert ausliefert |
-| `version.json` | Aktuelle Versionsnummer für die Update-Prüfung |
-| `zxing.min.js` | Strichcode lesen |
-
-Für ein neues Release die Nummer in `app.js`, `version.json` und `sw.js` erhöhen und die Änderung in `CHANGELOG.md` eintragen.
-
-</details>
-
 ## Dank
 
 Die Buchdaten stammen von der [Deutschen Nationalbibliothek](https://www.dnb.de) und von [Open Library](https://openlibrary.org).
