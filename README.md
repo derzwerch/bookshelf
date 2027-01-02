@@ -46,7 +46,7 @@ Umschalten kannst du jederzeit in der Übersicht unter „Aussehen“. Alle drei
 
 Danach funktioniert das Regal auch ohne Internet. Nur die Buchsuche und Updates brauchen eine Verbindung.
 
-Ganz unten in der App steht unter „Version“, ob du die aktuelle Fassung hast. Was sich geändert hat, steht in [CHANGELOG.md](CHANGELOG.md).
+Ganz unten in der App steht unter „Version“, ob du die aktuelle Fassung hast. Was sich geändert hat, zeigen dort die Patch Notes. Sie kommen aus [CHANGELOG.md](CHANGELOG.md).
 
 ## Deine Daten
 
@@ -82,6 +82,8 @@ Sicherungsdateien (`Buecherregal-*.json`) enthalten deine Leseliste und gehören
 | `store.js` | Speicher auf dem Gerät |
 | `lookup.js` | Suche in den Buchdatenbanken |
 | `sw.js` | Betrieb ohne Internet |
+| `CHANGELOG.md` | Patch Notes, die App liest sie direkt |
+| `.nojekyll` | Sorgt dafür, dass GitHub `CHANGELOG.md` unverändert ausliefert |
 | `version.json` | Aktuelle Versionsnummer für die Update-Prüfung |
 | `zxing.min.js` | Strichcode lesen |
 
