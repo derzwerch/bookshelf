@@ -2,6 +2,9 @@
 
 Die Nummer besteht aus drei Teilen: große Umbauten, neue Funktionen, Fehlerbehebungen.
 
+## 1.6.1 (02.01.2027)
+- Auf dem Bild zum Teilen sind Drache, Fee, Bäume und Pilze wieder vollständig zu sehen
+
 ## 1.6.0 (02.01.2027)
 - Die Szenen leben: In Fantasy schwebt der Drache, und Ritter reiten in die Burg
 - Im Grusel-Design wabert der Nebel, Fledermäuse flattern vorbei, und aus den Gräbern tasten Hände
