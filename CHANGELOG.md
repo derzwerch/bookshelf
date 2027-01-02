@@ -2,6 +2,12 @@
 
 Die Nummer besteht aus drei Teilen: große Umbauten, neue Funktionen, Fehlerbehebungen.
 
+## 1.6.0 (02.01.2027)
+- Die Szenen leben: In Fantasy schwebt der Drache, und Ritter reiten in die Burg
+- Im Grusel-Design wabert der Nebel, Fledermäuse flattern vorbei, und aus den Gräbern tasten Hände
+- Im Feenwald schwebt die Fee, und kleine Zwerge laufen um die Pilze
+- Wer es ruhig mag: Ist am iPhone „Bewegung reduzieren“ an, stehen die Szenen still
+
 ## 1.5.0 (02.01.2027)
 - Neues Design „Grusel“: ein Friedhof im Nebel, ein kahler Baum und ein Rabe vor dem Vollmond
 - Neues Design „Feenwald“: eine Fee, leuchtende Laternen und bunte Pilze in der Dämmerung
