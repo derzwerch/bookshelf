@@ -1,7 +1,7 @@
 'use strict';
 {
 // Version dieser Fassung. Bei jedem Release auch in version.json und sw.js erhöhen.
-const VERSION='1.5.0',STAND='2027-01-02';
+const VERSION='1.6.0',STAND='2027-01-02';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const NAMES={read:'Gelesen',reading:'Lese ich',want:'Wunschliste'};
 const GENRES=['Belletristik','Biografie','Comic und Manga','Dystopie','Erotik','Fantasy','Historischer Roman','Horror','Humor','Jugendbuch','Kinderbuch','Klassiker','Krimi','Kurzgeschichten','Liebesroman','Lyrik','New Adult','Ratgeber','Reise','Romantasy','Sachbuch','Science-Fiction','Thriller','True Crime','Sonstiges'];
@@ -721,3 +721,8 @@ $('vgo').onclick=()=>latest?update():check();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!latest)check()});
 check();
 }
+
+// Bewegte Szenen: an die Kopfgröße anpassen und anhalten, sobald sie nicht zu sehen sind
+{const h=document.querySelector('header'),fx=[...h.querySelectorAll('.fx')];
+new ResizeObserver(()=>h.style.setProperty('--fx',Math.max(h.clientWidth/800,h.clientHeight/360))).observe(h);
+new IntersectionObserver(([e])=>fx.forEach(x=>x.classList.toggle('still',!e.isIntersecting))).observe(h)}

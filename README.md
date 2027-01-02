@@ -16,7 +16,7 @@ Die App läuft im Browser und lässt sich auf den Home-Bildschirm legen. Sie bra
 
 ![Dasselbe Regal in den Designs Fantasy, Grusel, Feenwald, Beere und Blau](bild-designs.png)
 
-Umschalten kannst du jederzeit in der Übersicht unter „Aussehen“. Alle haben eine helle und eine dunkle Variante und richten sich nach der Einstellung deines Geräts. In den schlichten Designs heißen Orakel, Ränge und Jahreschronik Zufallsbuch, Stufen und Jahresrückblick.
+Umschalten kannst du jederzeit in der Übersicht unter „Aussehen“. Alle haben eine helle und eine dunkle Variante und richten sich nach der Einstellung deines Geräts. Die Szenen in Fantasy, Grusel und Feenwald bewegen sich sanft. Ist auf dem Gerät „Bewegung reduzieren“ eingeschaltet, stehen sie still. In den schlichten Designs heißen Orakel, Ränge und Jahreschronik Zufallsbuch, Stufen und Jahresrückblick.
 
 ## Was sie kann
 
